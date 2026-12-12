@@ -731,9 +731,8 @@ components:
       properties:
         name: { type: string, maxLength: 120 }
         email: { type: string, format: email }
-        phone: { type: string, description: E.164, example: "+919153989089" }
+        phone: { type: string, description: "E.164. Stored for reception to call the guest; no messages are sent to it.", example: "+919153989089" }
         country: { type: string, default: IN }
-        whatsappOptIn: { type: boolean, default: false }
 
     BookingCreate:
       type: object

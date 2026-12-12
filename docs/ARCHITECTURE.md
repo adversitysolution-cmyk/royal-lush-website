@@ -94,7 +94,7 @@ backend/src/
 │   ├── pool/              passes, party packages, capacity
 │   ├── events/            enquiries, quotes, packages, event bookings, resources
 │   ├── payments/          Razorpay orders, webhooks, refunds, invoices
-│   ├── notifications/     email, WhatsApp, SMS adapters + templates
+│   ├── notifications/     email templates + sending (email is the only channel in v1)
 │   ├── content/           pages, gallery, testimonials, FAQ, SEO
 │   └── reports/           occupancy, revenue, tax
 └── integrations/          thin clients for every third-party API (see §8)
@@ -237,14 +237,14 @@ All integrations live in `backend/src/integrations/<name>/` behind a small inter
 | Integration | Used for | Notes |
 |---|---|---|
 | **Razorpay** (Orders, Checkout, Refunds, Webhooks) | Online payments in INR: UPI, cards, net banking, wallets; deposits and balances; refunds | Create an order server-side for the exact amount due; verify the webhook `X-Razorpay-Signature` (HMAC-SHA256 of the raw body with the webhook secret) before trusting any event; store every event id to make webhook handling idempotent; nightly reconciliation job compares Razorpay settlements with `payments`. Stripe is the fallback if international cards matter more |
-| **Email** — Resend or Amazon SES | Booking confirmations, receipts, enquiry acknowledgements, staff alerts | SPF/DKIM/DMARC on the resort domain; templates in `notifications/templates` |
-| **WhatsApp Business** — Meta WhatsApp Cloud API | Confirmations, reminders the day before arrival, event follow-ups | Requires an approved business number and pre-approved message templates; guests opt in on the booking form |
-| **SMS** — MSG91 or similar Indian gateway | OTP / fallback notifications | Indian SMS needs DLT registration of the sender ID and templates |
+| **Email** — Resend or Amazon SES | The **only** guest and staff notification channel in v1: booking holds and confirmations, payment receipts, day-before arrival reminders, cancellations and refunds, event enquiry acknowledgements and quotes, contact-form replies, staff alerts (new booking, failed payment, new enquiry) | SPF/DKIM/DMARC on the resort domain; templates in `notifications/templates`; sending happens in a background job with retries so a slow email provider never blocks a booking |
 | **Google Maps** | Map on Contact page, directions link | Frontend-only embed; no key needed for a simple embed |
 | **Google reCAPTCHA v3 / Cloudflare Turnstile** | Protect enquiry, contact and booking forms from bots | Token verified server-side |
 | **Object storage** (R2 / S3) | Room and gallery images, PDF invoices | Signed upload URLs from the admin |
 | **Analytics** — GA4 / Plausible | Funnel: search → quote → payment → confirmed | Consent banner if GA4 is used |
 | **Channel manager / OTAs** (later) | Sync availability with Booking.com, MakeMyTrip, etc. | Out of scope for v1; the availability engine is designed so a channel manager can be added via iCal or its API |
+
+**Not in scope:** WhatsApp and SMS messaging are deliberately left out — the resort has decided on email-only communication for now. Guests still give a phone number (for reception to call them), but nothing is sent to it. Because all sending goes through the `notifications` module, a WhatsApp or SMS channel can be added later without touching booking logic.
 
 ## 9. API design (summary — full contract in `api/openapi.yaml`)
 
@@ -290,7 +290,7 @@ These come straight from the analysis and decide real code paths:
 8. Exact deposit, cancellation, rescheduling, refund and tax rules.
 9. Which historical and future reservations must be migrated?
 10. Who may override prices/availability, and must overrides be approved?
-11. Which notifications (email, SMS, WhatsApp) does the resort send today?
+11. Which emails does the resort send today (confirmations, reminders, invoices), and from which address?
 
 ## 12. Phased delivery
 
@@ -300,7 +300,7 @@ These come straight from the analysis and decide real code paths:
 | **2. Foundations** | `backend/` scaffold, DB + migrations, auth & roles, catalogue (rooms, amenities, images), contract tests, CI, staging deploy | Frontend reads rooms from the API on staging |
 | **3. Room bookings & payments** | Availability engine, quotes, holds, bookings, Razorpay, confirmation emails, admin booking list & calendar | End-to-end test booking paid in Razorpay test mode; concurrency test proves no double booking |
 | **4. Pool & events** | Pool passes and capacity, pool parties, event enquiries, quotes, deposits, resource locking | Wedding booking blocks its rooms; pool sells out correctly |
-| **5. Admin & content** | Rates/seasons UI, manual bookings, customers, content CMS, reports, WhatsApp/SMS | Staff can run a day without WordPress |
+| **5. Admin & content** | Rates/seasons UI, manual bookings, customers, content CMS, reports | Staff can run a day without WordPress |
 | **6. Migration & launch** | Import future reservations, parallel run comparing prices/availability with WordPress, cutover with rollback plan | Zero lost reservations; reconciliation clean for 7 days |
 
 ## 13. How the frontend connects

@@ -13,7 +13,7 @@ Node.js + TypeScript API server for The Royal Lush: rooms, swimming pool and ban
 | Database | PostgreSQL 16 (Drizzle ORM + SQL migrations) |
 | Jobs | pg-boss (hold expiry, notifications, payment reconciliation) |
 | Payments | Razorpay (Orders, Checkout, Webhooks, Refunds) |
-| Notifications | Email (Resend or SES), WhatsApp Cloud API, SMS (MSG91) |
+| Notifications | Email only (Resend or SES) — no WhatsApp or SMS in v1 |
 | Tests | Vitest, Testcontainers (real PostgreSQL), contract tests against `api/openapi.yaml` |
 
 ## Planned layout
@@ -40,10 +40,10 @@ backend/
 │   │   ├── pool/            day passes, parties, capacity
 │   │   ├── events/          enquiries, quotes, packages, resource allocation
 │   │   ├── payments/        Razorpay orders, webhook, refunds, invoices
-│   │   ├── notifications/   templates + email / WhatsApp / SMS dispatch
+│   │   ├── notifications/   email templates + sending job
 │   │   ├── content/         pages, gallery, testimonials, FAQ
 │   │   └── reports/         occupancy, revenue, tax
-│   └── integrations/        razorpay/, email/, whatsapp/, sms/, storage/, captcha/
+│   └── integrations/        razorpay/, email/, storage/, captcha/
 ├── test/
 │   ├── contract/            responses validated against api/openapi.yaml
 │   ├── integration/         booking + payment flows on a real database
