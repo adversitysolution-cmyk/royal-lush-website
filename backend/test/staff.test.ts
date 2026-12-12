@@ -78,6 +78,7 @@ test("staff origins require HTTPS except in explicit loopback development", () =
 
 type Request = {
   headers: { cookie?: string; origin?: string };
+  query?: Record<string, string>;
   body?: { email: string; password: string; otp: string };
 };
 type Handler = (request: Request, reply: FastifyReply) => Promise<unknown>;
@@ -89,9 +90,11 @@ test("staff route handlers check role, origin and cookie policy before serving i
   const token = "e".repeat(43);
   let inventoryReads = 0;
   let summaryReads = 0;
+  let calendarReads = 0;
   let sessionRevoked = false;
   registerStaffRoutes({
-    get: (url: string, handler: Handler) => handlers.set(`GET ${url}`, handler),
+    get: (url: string, options: object | Handler, handler?: Handler) =>
+      handlers.set(`GET ${url}`, handler ?? (options as Handler)),
     post: (url: string, options: object | Handler, handler?: Handler) =>
       handlers.set(`POST ${url}`, handler ?? (options as Handler)),
   } as unknown as FastifyInstance, {
@@ -109,6 +112,11 @@ test("staff route handlers check role, origin and cookie policy before serving i
     async summarizeRoomInventory() {
       summaryReads++;
       return { total: 2, active: 1, maintenance: 1 };
+    },
+    async roomCalendar(from, to) {
+      calendarReads++;
+      assert.deepEqual([from, to], ["2027-01-01", "2027-01-08"]);
+      return { rooms: [] };
     },
     async listRoomUnits() {
       inventoryReads++;
@@ -152,6 +160,13 @@ test("staff route handlers check role, origin and cookie policy before serving i
     roomInventory: { total: 2, active: 1, maintenance: 1 },
   });
   assert.equal(summaryReads, 1);
+  const calendar = "GET /api/v1/admin/calendar";
+  const query = { from: "2027-01-01", to: "2027-01-08" };
+  assert.equal((await call(calendar, { headers: {}, query })).status, 401);
+  assert.equal((await call(calendar, { headers: { cookie: "__Host-rl-staff=accounts-token" }, query })).status, 403);
+  assert.equal(calendarReads, 0);
+  assert.deepEqual((await call(calendar, { headers: { cookie }, query })).body, { rooms: [] });
+  assert.equal(calendarReads, 1);
   assert.equal((await call(logoutRoute, { headers: { cookie } })).status, 403);
   assert.equal(sessionRevoked, false);
   assert.equal((await call(logoutRoute, { headers: { origin, cookie } })).status, 204);

@@ -4,6 +4,7 @@ import { staffOriginPolicy } from "./modules/auth/config.ts";
 import { createStaffStore, createRoomUnitReader, createRoomInventorySummary } from "./modules/auth/repository.ts";
 import { createStaffMfa, readMfaKey } from "./modules/auth/totp.ts";
 import { createStaffAuth } from "./modules/auth/service.ts";
+import { createRoomCalendar } from "./modules/booking/calendar.ts";
 import { createRoomBooking } from "./modules/booking/repository.ts";
 import { createCatalogue } from "./modules/rooms/catalogue.ts";
 
@@ -61,6 +62,7 @@ const app = buildApp(createCatalogue(pool), staffPool && staffPolicy && staffMfa
   auth: createStaffAuth(createStaffStore(staffPool), staffMfa),
   listRoomUnits: createRoomUnitReader(staffPool),
   summarizeRoomInventory: createRoomInventorySummary(staffPool),
+  roomCalendar: bookingPool ? createRoomCalendar(staffPool) : undefined,
 } : undefined, bookingPool && bookingPolicy ? {
   store: createRoomBooking(bookingPool, holdMinutes),
   origin: bookingPolicy.origin,

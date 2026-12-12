@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
+import type { createRoomCalendar } from "../booking/calendar.ts";
 import { canViewRoomUnits, SESSION_SECONDS, type createStaffAuth } from "./service.ts";
 
 export type StaffRoutes = {
@@ -7,6 +8,7 @@ export type StaffRoutes = {
   secureCookie: boolean;
   summarizeRoomInventory: () => Promise<{ total: number; active: number; maintenance: number }>;
   listRoomUnits: () => Promise<unknown[]>;
+  roomCalendar?: ReturnType<typeof createRoomCalendar>;
 };
 
 function readCookie(header: string | undefined, name: string) {
@@ -85,6 +87,27 @@ export function registerStaffRoutes(app: FastifyInstance, staff: StaffRoutes) {
     const roomInventory = canViewRoomUnits(user) ? await staff.summarizeRoomInventory() : null;
     return reply.send({ roomInventory });
   });
+
+  const roomCalendar = staff.roomCalendar;
+  if (roomCalendar) {
+    app.get<{ Querystring: { from: string; to: string } }>("/api/v1/admin/calendar", {
+      schema: {
+        querystring: {
+          type: "object",
+          required: ["from", "to"],
+          properties: {
+            from: { type: "string", minLength: 10, maxLength: 10 },
+            to: { type: "string", minLength: 10, maxLength: 10 },
+          },
+        },
+      },
+    }, async (request, reply) => {
+      const user = await staff.auth.getUser(readCookie(request.headers.cookie, cookieName));
+      if (!user) return problem(reply, 401, "Sign in required");
+      if (!canViewRoomUnits(user)) return problem(reply, 403, "Access denied");
+      return reply.send(await roomCalendar(request.query.from, request.query.to));
+    });
+  }
 
   app.get("/api/v1/admin/room-units", async (request, reply) => {
     const user = await staff.auth.getUser(readCookie(request.headers.cookie, cookieName));

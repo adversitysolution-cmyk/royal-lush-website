@@ -7,6 +7,7 @@ import { buildApp } from "../src/app.ts";
 import { createRoomInventorySummary, createRoomUnitReader, createStaffStore } from "../src/modules/auth/repository.ts";
 import { createStaffAuth, hashPassword } from "../src/modules/auth/service.ts";
 import { createStaffMfa, totpCode } from "../src/modules/auth/totp.ts";
+import { createRoomCalendar } from "../src/modules/booking/calendar.ts";
 import { createRoomBooking } from "../src/modules/booking/repository.ts";
 import { createCatalogue } from "../src/modules/rooms/catalogue.ts";
 
@@ -26,6 +27,7 @@ test("catalogue, migrations, MFA replay protection and staff dashboard work on P
     auth: createStaffAuth(createStaffStore(db), mfa),
     listRoomUnits: createRoomUnitReader(db),
     summarizeRoomInventory: createRoomInventorySummary(db),
+    roomCalendar: createRoomCalendar(db),
   }, { store: createRoomBooking(db, 15), origin });
   try {
     await control.query(`CREATE SCHEMA ${schema}`);
@@ -77,10 +79,7 @@ test("catalogue, migrations, MFA replay protection and staff dashboard work on P
     const denied = await app.inject({ url: "/api/v1/admin/room-units", headers: { cookie } });
     assert.equal(denied.statusCode, 403);
 
-    const logout = await app.inject({ method: "POST", url: "/api/v1/auth/logout", headers: { cookie, origin } });
-    assert.equal(logout.statusCode, 204);
-    assert.equal((await dashboard()).statusCode, 401);
-
+    await db.query("UPDATE staff_users SET role = 'owner' WHERE id = $1", [id]);
     await db.query("UPDATE room_units SET status = 'active' WHERE code = 'A101'");
     await db.query("INSERT INTO room_checkout_rules VALUES ($1, 3, 1, 15, true)", [rows[0].id]);
     const { rows: dates } = await db.query<{ check_in: string; check_out: string }>(`
@@ -101,6 +100,9 @@ test("catalogue, migrations, MFA replay protection and staff dashboard work on P
     assert.deepEqual(quotes.map(({ statusCode }) => statusCode), [200, 200]);
     assert.equal(quotes[0].json().total.amount, 450000);
 
+    const calendarParams = new URLSearchParams({ from: checkIn, to: checkOut });
+    const calendar = () => app.inject({ url: `/api/v1/admin/calendar?${calendarParams}`, headers: { cookie } });
+
     const keys = [randomUUID(), randomUUID()];
     const hold = (index: number) => app.inject({
       method: "POST", url: "/api/v1/bookings", headers: { origin, "idempotency-key": keys[index] },
@@ -112,10 +114,20 @@ test("catalogue, migrations, MFA replay protection and staff dashboard work on P
     const retry = await hold(winner);
     assert.equal(retry.json().reference, holds[winner].json().reference);
     assert.deepEqual((await app.inject(`/api/v1/availability?${params}`)).json().results, []);
+    const calendarResult = await calendar();
+    assert.equal(calendarResult.statusCode, 200);
+    assert.deepEqual(calendarResult.json().rooms[0].entries, [{
+      from: checkIn, to: checkOut, kind: "hold", reference: retry.json().reference,
+    }]);
     await db.query("UPDATE room_stay_nights SET expires_at = CURRENT_TIMESTAMP - INTERVAL '1 minute'");
     await db.query("UPDATE room_holds SET expires_at = CURRENT_TIMESTAMP - INTERVAL '1 minute'");
     assert.equal((await hold(winner)).json().status, "expired");
+    assert.deepEqual((await calendar()).json().rooms[0].entries, []);
     assert.equal((await app.inject(`/api/v1/availability?${params}`)).json().results[0].unitsAvailable, 1);
+
+    const logout = await app.inject({ method: "POST", url: "/api/v1/auth/logout", headers: { cookie, origin } });
+    assert.equal(logout.statusCode, 204);
+    assert.equal((await dashboard()).statusCode, 401);
   } finally {
     try {
       await app.close();

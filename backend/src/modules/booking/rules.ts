@@ -29,6 +29,14 @@ function dateValue(value: string) {
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value ? date.valueOf() : NaN;
 }
 
+export function calendarDays(from: string, to: string) {
+  const days = (dateValue(to) - dateValue(from)) / day;
+  if (!Number.isFinite(days) || days < 1 || days > 31) {
+    throw new BookingError(422, "Choose a calendar range of 1–31 days");
+  }
+  return days;
+}
+
 export function validateStay(stay: Stay, now = new Date()) {
   const fields = Object.fromEntries(propertyDate.formatToParts(now).map(({ type, value }) => [type, value]));
   const today = dateValue(`${fields.year}-${fields.month}-${fields.day}`);

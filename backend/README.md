@@ -2,7 +2,7 @@
 
 Node.js + TypeScript API server for The Royal Lush: rooms, swimming pool and banquet bookings, payments, notifications and the staff admin API.
 
-**Status:** Phase 3 adds a staged room search, quote and hold flow to the Phase 2 catalogue and staff inventory portal. Payments, booking confirmation, the staff booking calendar, pool and events remain pending. The complete design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract is in [`../api/openapi.yaml`](../api/openapi.yaml).
+**Status:** Phase 3 adds a staged room search, quote and hold flow to the Phase 2 catalogue and staff inventory portal. The staff room calendar reads temporary holds and blocked dates. Booking confirmation, pool and events remain pending. Razorpay is scheduled for the final phase. The complete design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract is in [`../api/openapi.yaml`](../api/openapi.yaml).
 
 ## Local catalogue setup
 
@@ -40,7 +40,7 @@ The staff slice uses encrypted TOTP seeds, database-enforced one-time code accep
 3. Start the public app with `VITE_LIVE_ROOM_CATALOGUE=true VITE_LIVE_ROOM_SEARCH=true npm run dev` from `frontend/`. The availability screen displays API results and quotes. The hold route is available for integration testing using a unique `Idempotency-Key` per booking request. Reuse that key if retrying the same request.
 4. Run `npm test` with `TEST_DATABASE_URL` against a disposable database. The integration suite exercises one successful hold when two quotes compete for the same room, hold expiry, retry behavior, and renewed availability after expiry. Include time zone boundaries, changed rates, and interruptions when testing the browser flow.
 
-This slice prices one room from its configured nightly rates. Confirm tax and deposit rules before adding a payment amount. Checkout, confirmation, and payment remain separate. Before enabling booking mutations publicly, verify PostgreSQL concurrency, add request throttling and bot protection, and define and schedule retention cleanup for expired room-night allocations, holds, and quotes, in dependency order. Future inventory writers must coordinate with the same per-room-type lock and room-night uniqueness constraint.
+This slice prices one room from its configured nightly rates. Confirm tax and deposit rules before adding a payment amount. Checkout, confirmation, and payment remain separate. Razorpay checkout, payment webhooks, refunds, and reconciliation are scheduled for the final phase. To verify the staff calendar, run staff and booking routes against the same database. Give the staff role read access to the calendar columns in `room_stay_nights` and keep guest data in `room_holds` outside that role. The calendar includes active holds and block rows and excludes expired holds. Before enabling booking mutations publicly, verify PostgreSQL concurrency, add request throttling and bot protection, and define and schedule retention cleanup for expired room-night allocations, holds, and quotes, in dependency order. Future inventory writers must coordinate with the same per-room-type lock and room-night uniqueness constraint.
 
 ## Stack
 

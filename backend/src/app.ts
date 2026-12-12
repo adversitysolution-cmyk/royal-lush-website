@@ -38,7 +38,7 @@ export function buildApp(catalogue: ReturnType<typeof createCatalogue>, staff?: 
         type: "about:blank", title: error.message, status: error.statusCode,
       });
     }
-    if (request.url.startsWith("/api/v1/availability") || request.url.startsWith("/api/v1/quotes") || request.url.startsWith("/api/v1/bookings")) {
+    if (request.url.startsWith("/api/v1/availability") || request.url.startsWith("/api/v1/quotes") || request.url.startsWith("/api/v1/bookings") || request.url.startsWith("/api/v1/admin/calendar")) {
       const status = (error as { validation?: unknown }).validation ? 422 : null;
       if (status) {
         return reply.code(status).type("application/problem+json").send({
