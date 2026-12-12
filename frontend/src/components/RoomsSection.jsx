@@ -7,11 +7,12 @@ import { HiOutlineUser, HiChevronRight } from "react-icons/hi2";
 import { PiBed } from "react-icons/pi";
 import "swiper/css";
 import { rooms } from "../data/rooms";
+import { liveRoomCatalogue, useRoomCatalogue } from "../lib/useRoomCatalogue";
 import SectionHeading from "./SectionHeading";
 import { SwapIcon } from "./ui/ButtonParts";
 
 const order = ["dormitory-room", "suite-room", "deluxe-room"];
-const homeRooms = order.map((slug) => rooms.find((r) => r.slug === slug)).filter(Boolean);
+const previewRooms = liveRoomCatalogue ? [] : order.map((slug) => rooms.find((r) => r.slug === slug)).filter(Boolean);
 
 export function RoomCard({ room }) {
   const [liked, setLiked] = useState(false);
@@ -21,15 +22,15 @@ export function RoomCard({ room }) {
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-5 text-base text-brand-text">
-            <span className="flex items-center gap-2">
+            {room.type && <span className="flex items-center gap-2">
               <PiBed className="text-lg text-brand-heading" aria-hidden /> {room.type}
-            </span>
-            <span className="flex items-center gap-2">
+            </span>}
+            {room.guests && <span className="flex items-center gap-2">
               <HiOutlineUser className="text-lg text-brand-heading" aria-hidden /> {room.guests}
-            </span>
+            </span>}
           </div>
           <p className="mt-3 font-heading text-lg text-brand-text">
-            From <span className="text-2xl text-brand-heading">₹{room.price}</span> / Per Night
+            From <span className="text-2xl text-brand-heading">{room.priceLabel ?? `₹${room.price}`}</span> / Per Night
           </p>
         </div>
         <button
@@ -77,6 +78,8 @@ export function RoomCard({ room }) {
 }
 
 export default function RoomsSection() {
+  const { data, loading, failed, retry } = useRoomCatalogue();
+  const homeRooms = liveRoomCatalogue ? data ?? [] : previewRooms;
   return (
     <section id="rooms" className="relative overflow-hidden bg-white pb-24 pt-20 lg:pb-[140px] lg:pt-[82px]">
       <img
@@ -88,9 +91,17 @@ export default function RoomsSection() {
       <div className="relative mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-[15px]">
         <SectionHeading eyebrow="Explore Our Rooms" lines={["Comfortable Stays for Every Guest"]} shape={false} />
 
-        <Swiper
+        {loading && <p role="status" className="mt-8">Loading rooms…</p>}
+        {failed && (
+          <div className="mt-8">
+            <p role="alert">Room listings are temporarily unavailable.</p>
+            <button type="button" className="mt-2 underline" onClick={retry}>Try again</button>
+          </div>
+        )}
+        {!loading && !failed && homeRooms.length === 0 && <p className="mt-8">No rooms are currently listed.</p>}
+        {homeRooms.length > 0 && <Swiper
           modules={[A11y, Keyboard]}
-          loop
+          loop={homeRooms.length > 1}
           speed={1000}
           spaceBetween={30}
           slidesPerView={1}
@@ -98,12 +109,12 @@ export default function RoomsSection() {
           breakpoints={{ 576: { slidesPerView: 2 }, 1200: { slidesPerView: 3 } }}
           className="!-mb-10 mt-11 !px-1 !pb-10 !pt-3"
         >
-          {[...homeRooms, ...homeRooms].map((room, i) => (
+          {(homeRooms.length > 1 ? [...homeRooms, ...homeRooms] : homeRooms).map((room, i) => (
             <SwiperSlide key={`${room.slug}-${i}`} className="!h-auto">
               <RoomCard room={room} />
             </SwiperSlide>
           ))}
-        </Swiper>
+        </Swiper>}
       </div>
     </section>
   );

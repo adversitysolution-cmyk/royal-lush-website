@@ -2,7 +2,7 @@
 
 Node.js + TypeScript API server for The Royal Lush: rooms, swimming pool and banquet bookings, payments, notifications and the staff admin API.
 
-**Status:** Phase 2 catalogue slice. This checkout includes the initial catalogue migration and loopback-only public room routes. Staff sessions, booking and payment routes, most frontend API wiring, and deployment are pending. The public room list can use the catalogue API in local development. The complete design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract is in [`../api/openapi.yaml`](../api/openapi.yaml).
+**Status:** Phase 2 catalogue slice. This checkout includes the initial catalogue migration and loopback-only public room routes. Staff sessions, booking and payment routes, most frontend API wiring, and deployment are pending. All public room views can use the catalogue API in local development. The complete design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract is in [`../api/openapi.yaml`](../api/openapi.yaml).
 
 ## Local catalogue setup
 
@@ -10,7 +10,7 @@ Node.js + TypeScript API server for The Royal Lush: rooms, swimming pool and ban
 2. Set `DATABASE_URL` in your local environment. Apply the initial migration once with `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/migrations/0001_catalogue.sql` using a migration role.
 3. Load approved catalogue data separately and explicitly activate the room types to publish. For API runtime, use a database role with SELECT access limited to `room_types` and `room_type_images`. The rooms endpoints expose neither individual room units nor guest data.
 4. Run `npm run check`, `npm test` and `npm start` from this directory. Check `GET http://127.0.0.1:4000/api/v1/rooms` and the corresponding slug endpoint.
-5. Verify the migration and both routes against PostgreSQL. From `frontend/`, use `VITE_LIVE_ROOM_LIST=true npm run dev` to test the Rooms & Suites page against the local API through Vite's same-origin proxy. A failed API request displays an error instead of preview prices. Production requires a same-origin API reverse proxy ahead of the SPA rewrite before enabling the flag. The home carousel and room detail still use preview content.
+5. Verify the migration and both routes against PostgreSQL. From `frontend/`, use `VITE_LIVE_ROOM_CATALOGUE=true npm run dev` to test the home room carousel, Rooms & Suites list, and room details against the local API through Vite's same-origin proxy. A failed API request displays an error instead of preview prices. Production requires a same-origin API reverse proxy ahead of the SPA rewrite before enabling the flag. When the flag is enabled, the room-detail page directs guests to resort support while the booking and enquiry APIs are pending.
 
 ## Stack
 

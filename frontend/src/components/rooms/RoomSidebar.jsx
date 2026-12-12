@@ -194,7 +194,7 @@ function ContactForm({ room }) {
   );
 }
 
-export default function RoomSidebar({ room }) {
+export default function RoomSidebar({ room, catalogueOnly = false }) {
   const info = [
     { Icon: PiPhone, label: "Customer Support", value: "+91 91539 89089", href: "tel:+919153989089" },
     { Icon: PiEnvelopeSimple, label: "Need Live Support?", value: "royallushresort@gmail.com", href: "mailto:royallushresort@gmail.com" },
@@ -205,13 +205,19 @@ export default function RoomSidebar({ room }) {
 
       <div className={widget}>
         <p className="text-lg capitalize leading-10 text-brand-text">
-          Prices start at: <span className="font-heading text-2xl text-brand-dark">₹{room.price}</span>{" "}
+          Prices start at: <span className="font-heading text-2xl text-brand-dark">{room.priceLabel ?? `₹${room.price}`}</span>{" "}
           /per night
         </p>
       </div>
 
-      <ReservationForm room={room} />
-      <ContactForm room={room} />
+      {catalogueOnly ? (
+        <p id="booking-form" className={`${widget} scroll-mt-32`}>Contact the resort to check availability for this room.</p>
+      ) : (
+        <>
+          <ReservationForm room={room} />
+          <ContactForm room={room} />
+        </>
+      )}
 
       <ul className="-mt-[1px] flex flex-col gap-[17px]">
         {info.map(({ Icon, label: l, value, href }) => (
@@ -229,7 +235,7 @@ export default function RoomSidebar({ room }) {
         ))}
       </ul>
 
-      <div className="-mt-1">
+      {room.tags?.length > 0 && <div className="-mt-1">
         <h2 className={widgetTitle}>Related Tags</h2>
         <ul className="mt-[17px] flex flex-wrap gap-2">
           {room.tags.map((t) => (
@@ -241,7 +247,7 @@ export default function RoomSidebar({ room }) {
             </li>
           ))}
         </ul>
-      </div>
+      </div>}
     </div>
   );
 }
