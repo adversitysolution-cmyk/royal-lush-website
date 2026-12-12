@@ -11,6 +11,10 @@
   --color-brand-cream: #faf5f1;
   --color-brand-gold: #c9a675;
   --color-brand-text: #555e63;
+  --color-brand-heading: #185936;
+  --color-brand-secondary: #5eb253;
+  --color-brand-field: #f4f2f0;
+  --color-brand-border: #eaeaea;
 }
 
 html {
@@ -46,6 +50,27 @@ h1, h2, h3, h4, .font-heading {
 .text-stroke {
   -webkit-text-stroke: 1px currentColor;
   color: transparent;
+}
+
+.amenities-swiper .swiper-pagination-bullet {
+  width: 6px;
+  height: 6px;
+  background: #000;
+  opacity: 0.25;
+}
+.amenities-swiper .swiper-pagination-bullet-active {
+  background: var(--color-brand-dark);
+  opacity: 1;
+  outline: 1px solid var(--color-brand-dark);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-marquee-reverse,
+  .animate-spin-slow {
+    animation: none;
+  }
 }
 
 @keyframes spin-slow {

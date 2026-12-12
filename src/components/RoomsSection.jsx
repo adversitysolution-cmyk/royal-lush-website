@@ -1,122 +1,108 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, Pagination } from "swiper/modules";
-import { HiOutlineHeart } from "react-icons/hi";
-import { HiOutlineUserGroup } from "react-icons/hi2";
-import { PiBedBold } from "react-icons/pi";
+import { A11y, Keyboard } from "swiper/modules";
+import { HiOutlineHeart, HiHeart } from "react-icons/hi";
+import { HiOutlineUser, HiChevronRight } from "react-icons/hi2";
+import { PiBed } from "react-icons/pi";
 import "swiper/css";
-import "swiper/css/pagination";
 import { rooms } from "../data/rooms";
+import SectionHeading from "./SectionHeading";
 
-function RoomCard({ room }) {
+const order = ["dormitory-room", "suite-room", "deluxe-room"];
+const homeRooms = order.map((slug) => rooms.find((r) => r.slug === slug)).filter(Boolean);
+
+export function RoomCard({ room }) {
   const [liked, setLiked] = useState(false);
+  const href = `/accommodation/${room.slug}`;
   return (
-    <div className="group overflow-hidden rounded-3xl bg-white p-5 shadow-lg transition-shadow hover:shadow-2xl">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4 text-xs text-brand-text">
-          <span className="flex items-center gap-1.5">
-            <PiBedBold className="text-brand-green" /> {room.type}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <HiOutlineUserGroup className="text-brand-green" /> {room.guests}
-          </span>
+    <article className="group flex h-full flex-col rounded-3xl border border-brand-border bg-white p-6">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-5 text-base text-brand-text">
+            <span className="flex items-center gap-2">
+              <PiBed className="text-lg text-brand-heading" aria-hidden /> {room.type}
+            </span>
+            <span className="flex items-center gap-2">
+              <HiOutlineUser className="text-lg text-brand-heading" aria-hidden /> {room.guests}
+            </span>
+          </div>
+          <p className="mt-3 font-heading text-lg text-brand-text">
+            From <span className="text-2xl text-brand-heading">₹{room.price}</span> / Per Night
+          </p>
         </div>
         <button
+          type="button"
           onClick={() => setLiked((v) => !v)}
-          aria-label="Add to wishlist"
-          className={`flex h-9 w-9 items-center justify-center rounded-full bg-brand-cream transition-colors ${liked ? "text-red-500" : "text-brand-dark"}`}
+          aria-label={liked ? `Remove ${room.name} from wishlist` : `Add ${room.name} to wishlist`}
+          aria-pressed={liked}
+          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(201,122,79,0.1)] text-[23px] text-brand-dark transition-colors hover:bg-[rgba(201,122,79,0.2)]"
         >
-          <HiOutlineHeart className={liked ? "fill-current" : ""} />
+          {liked ? <HiHeart className="text-[#c97a4f]" /> : <HiOutlineHeart />}
         </button>
       </div>
 
-      <p className="mt-3 text-sm text-brand-dark">
-        From <span className="font-heading text-lg text-brand-green">₹{room.price}</span>{" "}
-        <span className="text-xs text-brand-text">/ Per Night</span>
-      </p>
-
-      <div className="mt-4 h-56 overflow-hidden rounded-2xl">
+      <Link to={href} className="mt-6 block overflow-hidden rounded-xl" tabIndex={-1} aria-hidden>
         <img
           src={room.cover}
-          alt={room.name}
-          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+          alt=""
+          loading="lazy"
+          className="h-[224px] w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
-      </div>
+      </Link>
 
-      <div className="pt-5">
-        <h3 className="font-heading text-2xl text-brand-dark">{room.name}</h3>
-        <p className="mt-2 text-sm text-brand-text">{room.desc}</p>
+      <div className="mt-5 flex flex-1 flex-col rounded-xl bg-gradient-to-b from-brand-cream to-[#f9f4ef]/40 p-6">
+        <h3 className="font-heading text-2xl leading-9 text-brand-heading">
+          <Link
+            to={href}
+            className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat transition-[background-size] duration-300 hover:bg-[length:100%_1px]"
+          >
+            {room.name}
+          </Link>
+        </h3>
+        <p className="mt-1 line-clamp-3 text-base leading-[26.5px] text-brand-text">
+          {room.tagline} {room.desc}
+        </p>
         <Link
-          to={`/accommodation/${room.slug}`}
-          className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-green transition-colors hover:text-brand-dark"
+          to={href}
+          className="mt-3 inline-flex items-center gap-1.5 text-base font-medium uppercase text-brand-heading transition-colors hover:text-brand-dark"
         >
-          EXPLORE NOW <span aria-hidden>→</span>
+          Explore now <HiChevronRight aria-hidden className="text-sm" />
+          <span className="sr-only">: {room.name}</span>
         </Link>
       </div>
-    </div>
+    </article>
   );
 }
 
 export default function RoomsSection() {
   return (
-    <section id="rooms" className="bg-brand-cream py-28">
-      <div className="mx-auto max-w-7xl px-6 lg:px-10">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="mx-auto max-w-2xl text-center"
+    <section id="rooms" className="relative overflow-hidden bg-white pb-24 pt-20 lg:pb-[140px] lg:pt-[82px]">
+      <img
+        src="/images/leaf-shape-1.svg"
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute -right-3 top-[149px] hidden h-[531px] w-[265px] xl:block"
+      />
+      <div className="relative mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-[15px]">
+        <SectionHeading eyebrow="Explore Our Rooms" lines={["Comfortable Stays for Every Guest"]} shape={false} />
+
+        <Swiper
+          modules={[A11y, Keyboard]}
+          loop
+          speed={1000}
+          spaceBetween={30}
+          slidesPerView={1}
+          keyboard={{ enabled: true, onlyInViewport: true }}
+          breakpoints={{ 576: { slidesPerView: 2 }, 1200: { slidesPerView: 3 } }}
+          className="mt-14"
         >
-          <p className="mb-3 font-semibold uppercase tracking-[0.2em] text-brand-green">
-            Explore Our Rooms
-          </p>
-          <h2 className="font-heading text-4xl text-brand-dark sm:text-5xl">
-            Comfortable Stays for Every Guest
-          </h2>
-        </motion.div>
-
-        <div className="mt-14 hidden gap-8 lg:grid lg:grid-cols-3">
-          {rooms.map((room) => (
-            <motion.div
-              key={room.slug}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-            >
+          {[...homeRooms, ...homeRooms].map((room, i) => (
+            <SwiperSlide key={`${room.slug}-${i}`} className="!h-auto">
               <RoomCard room={room} />
-            </motion.div>
+            </SwiperSlide>
           ))}
-        </div>
-
-        <div className="mt-14 lg:hidden">
-          <Swiper
-            modules={[Autoplay, Pagination]}
-            spaceBetween={24}
-            slidesPerView={1.1}
-            pagination={{ clickable: true }}
-            autoplay={{ delay: 3500 }}
-            className="!pb-12"
-          >
-            {rooms.map((room) => (
-              <SwiperSlide key={room.slug}>
-                <RoomCard room={room} />
-              </SwiperSlide>
-            ))}
-          </Swiper>
-        </div>
-
-        <div className="mt-12 text-center">
-          <Link
-            to="/accommodations/rooms-suites"
-            className="inline-block rounded-full border-2 border-brand-dark px-8 py-3.5 text-sm font-semibold text-brand-dark transition-colors hover:bg-brand-dark hover:text-white"
-          >
-            EXPLORE OUR ROOMS
-          </Link>
-        </div>
+        </Swiper>
       </div>
     </section>
   );

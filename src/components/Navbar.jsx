@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { HiMenu, HiX, HiPhone } from "react-icons/hi";
-import { HiChevronDown } from "react-icons/hi2";
+import { HiX } from "react-icons/hi";
+import { HiChevronDown, HiBars3BottomRight, HiOutlineEnvelope, HiOutlinePhone } from "react-icons/hi2";
 
 const navLinks = [
   { label: "Home", to: "/" },
@@ -19,86 +19,96 @@ const navLinks = [
   { label: "Contact", to: "/contact" },
 ];
 
+const sidebarImages = ["/images/sidebar-01.png", "/images/sidebar-02.png", "/images/sidebar-03.png"];
+
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  // The drawer remembers which page it was opened on, so navigating closes it.
+  const [openOn, setOpenOn] = useState(null);
+  const open = openOn === pathname;
+  const setOpen = (v) => setOpenOn(v ? pathname : null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", onScroll);
+    const onScroll = () => setScrolled(window.scrollY > 100);
+    window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => e.key === "Escape" && setOpenOn(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const isActive = (link) =>
+    link.to === "/" ? pathname === "/" : link.children ? link.children.some((c) => pathname.startsWith(c.to)) : pathname.startsWith(link.to);
+
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled ? "bg-white shadow-lg py-3" : "bg-transparent py-6"
-      }`}
+      className={`sticky top-0 z-50 bg-white transition-shadow duration-300 ${scrolled ? "shadow-[0_8px_30px_rgba(4,28,0,0.08)]" : ""}`}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 lg:px-10">
-        <Link to="/" className="flex items-center gap-2">
-          <img
-            src="/images/cropped-rls.png"
-            alt="The Royal Lush"
-            className="h-12 w-auto object-contain"
-          />
+      <div className="mx-auto flex h-[84px] max-w-[1392px] items-center justify-between px-4 sm:px-6 lg:h-[100px]">
+        <Link to="/" className="shrink-0" aria-label="The Royal Lush home">
+          <img src="/images/cropped-rls.png" alt="The Royal Lush" className="h-[64px] w-auto lg:h-[82px]" />
         </Link>
 
-        <nav className="hidden items-center gap-8 lg:flex">
-          {navLinks.map((link) => (
-            <div key={link.label} className="group relative">
-              <Link
-                to={link.to}
-                className={`flex items-center gap-1 font-body text-[15px] font-medium tracking-wide transition-colors ${
-                  scrolled ? "text-brand-dark" : "text-white"
-                } hover:text-brand-gold`}
-              >
-                {link.label}
-                {link.children && <HiChevronDown className="text-xs" />}
-              </Link>
-              {link.children && (
-                <div className="invisible absolute left-0 top-full mt-2 w-56 rounded-md bg-white py-2 opacity-0 shadow-xl transition-all duration-200 group-hover:visible group-hover:opacity-100">
-                  {link.children.map((c) => (
-                    <Link
-                      key={c.label}
-                      to={c.to}
-                      className="block px-5 py-2.5 text-sm text-brand-dark hover:bg-brand-cream hover:text-brand-green"
-                    >
-                      {c.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+        <nav aria-label="Main" className="hidden rounded-[28px] bg-brand-cream px-1.5 lg:block">
+          <ul className="flex h-[55px] items-center">
+            {navLinks.map((link) => (
+              <li key={link.label} className="group relative">
+                <Link
+                  to={link.to}
+                  className={`flex h-[43px] items-center gap-1 rounded-full px-[23px] text-lg transition-colors ${
+                    isActive(link) ? "bg-white text-brand-dark" : "text-brand-heading hover:text-brand-dark"
+                  }`}
+                >
+                  {link.label}
+                  {link.children && (
+                    <HiChevronDown className="text-sm transition-transform duration-200 group-hover:rotate-180" aria-hidden />
+                  )}
+                </Link>
+                {link.children && (
+                  <ul className="invisible absolute left-0 top-full z-10 mt-3 w-[230px] translate-y-2 rounded-lg bg-white py-5 opacity-0 shadow-[0_20px_50px_rgba(4,28,0,0.12)] transition-all duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+                    {link.children.map((c) => (
+                      <li key={c.label}>
+                        <Link to={c.to} className="block px-[25px] py-1 text-lg text-brand-heading transition-colors hover:text-brand-secondary">
+                          {c.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
         </nav>
 
-        <div className="hidden items-center gap-6 lg:flex">
+        <div className="flex items-center gap-3 lg:gap-4">
           <a
             href="tel:+919153989089"
-            className={`flex items-center gap-2 text-sm font-medium ${
-              scrolled ? "text-brand-dark" : "text-white"
-            }`}
+            className="hidden border-b border-brand-heading pb-1 text-[15px] text-brand-heading xl:mr-4 xl:inline-block"
           >
-            <HiPhone />
             +91 9153989089
           </a>
           <Link
             to="/accommodations/rooms-suites"
-            className="rounded-full bg-brand-dark px-6 py-3 text-sm font-semibold text-white transition-transform hover:scale-105 hover:bg-brand-green"
+            className="hidden h-14 items-center rounded-full bg-brand-dark px-[22px] text-lg font-medium tracking-[0.96px] text-white transition-colors hover:bg-brand-heading sm:inline-flex"
           >
             BOOK NOW
           </Link>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="flex h-14 w-16 items-center justify-center rounded-full bg-brand-heading text-2xl text-white transition-colors hover:bg-brand-dark lg:w-20"
+            aria-label="Open menu"
+            aria-expanded={open}
+          >
+            <HiBars3BottomRight />
+          </button>
         </div>
-
-        <button
-          onClick={() => setOpen(true)}
-          className={`text-3xl lg:hidden ${scrolled ? "text-brand-dark" : "text-white"}`}
-          aria-label="Open menu"
-        >
-          <HiMenu />
-        </button>
       </div>
 
       <AnimatePresence>
@@ -111,55 +121,89 @@ export default function Navbar() {
               className="fixed inset-0 z-40 bg-black/50"
               onClick={() => setOpen(false)}
             />
-            <motion.div
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu"
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
-              transition={{ type: "tween", duration: 0.35 }}
-              className="fixed right-0 top-0 z-50 h-full w-80 max-w-[85%] overflow-y-auto bg-brand-dark p-8 text-white"
+              transition={{ type: "tween", duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="fixed right-0 top-0 z-50 h-full w-[460px] max-w-[92%] overflow-y-auto bg-brand-heading px-8 py-10 text-white sm:px-10"
             >
-              <button
-                onClick={() => setOpen(false)}
-                className="mb-8 text-3xl"
-                aria-label="Close menu"
-              >
-                <HiX />
-              </button>
-              <img
-                src="/images/cropped-rls.png"
-                alt="The Royal Lush"
-                className="mb-8 h-14 w-auto brightness-0 invert"
-              />
-              <nav className="flex flex-col gap-5">
-                {navLinks.map((link) => (
-                  <div key={link.label}>
-                    <Link to={link.to} onClick={() => setOpen(false)} className="text-lg font-medium">
-                      {link.label}
-                    </Link>
-                    {link.children && (
-                      <div className="mt-3 flex flex-col gap-3 border-l border-white/20 pl-4">
-                        {link.children.map((c) => (
-                          <Link
-                            key={c.label}
-                            to={c.to}
-                            onClick={() => setOpen(false)}
-                            className="text-sm text-white/70"
-                          >
-                            {c.label}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </nav>
-              <div className="mt-10 border-t border-white/20 pt-6 text-sm">
-                <p className="text-white/60">Customer Support</p>
-                <p className="font-medium">+91 91539 89089</p>
-                <p className="mt-3 text-white/60">Email</p>
-                <p className="font-medium">royallushresort@gmail.com</p>
+              <div className="flex items-center justify-between">
+                <img src="/images/cropped-rls.png" alt="The Royal Lush" className="h-16 w-auto" />
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-2xl text-brand-heading"
+                  aria-label="Close menu"
+                >
+                  <HiX />
+                </button>
               </div>
-            </motion.div>
+
+              <nav aria-label="Mobile" className="mt-10 lg:hidden">
+                <ul className="flex flex-col gap-4">
+                  {navLinks.map((link) => (
+                    <li key={link.label}>
+                      <NavLink to={link.to} end className="font-heading text-2xl">
+                        {link.label}
+                      </NavLink>
+                      {link.children && (
+                        <ul className="mt-3 flex flex-col gap-2 border-l border-white/20 pl-4">
+                          {link.children.map((c) => (
+                            <li key={c.label}>
+                              <Link to={c.to} className="text-white/75 hover:text-white">
+                                {c.label}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+
+              <h4 className="mt-10 font-heading text-[28px] leading-tight">Reserve Your Stay at The Royal Lush</h4>
+              <p className="mt-4 text-base leading-relaxed text-white/75">
+                Plan your perfect getaway at The Royal Lush, Patratu. Enjoy comfortable stays, delicious dining, and warm
+                hospitality in a relaxing atmosphere. Book your stay today and create unforgettable memories with your
+                loved ones.
+              </p>
+              <div className="mt-8 grid grid-cols-3 gap-3">
+                {sidebarImages.map((src) => (
+                  <img key={src} src={src} alt="" className="aspect-square w-full rounded-xl object-cover" loading="lazy" />
+                ))}
+              </div>
+
+              <h4 className="mt-10 font-heading text-[28px]">Contact Us Anytime</h4>
+              <ul className="mt-6 flex flex-col gap-5">
+                <li className="flex items-center gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/10 text-xl">
+                    <HiOutlineEnvelope aria-hidden />
+                  </span>
+                  <span>
+                    <span className="block text-sm text-white/60">Need Live Support?</span>
+                    <a href="mailto:royallushresort@gmail.com" className="hover:underline">
+                      royallushresort@gmail.com
+                    </a>
+                  </span>
+                </li>
+                <li className="flex items-center gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/10 text-xl">
+                    <HiOutlinePhone aria-hidden />
+                  </span>
+                  <span>
+                    <span className="block text-sm text-white/60">Customer Support?</span>
+                    <a href="tel:+919153989089" className="hover:underline">
+                      +91 91539 89089
+                    </a>
+                  </span>
+                </li>
+              </ul>
+            </motion.aside>
           </>
         )}
       </AnimatePresence>

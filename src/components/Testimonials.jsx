@@ -1,100 +1,121 @@
-import { motion } from "framer-motion";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, Pagination } from "swiper/modules";
+import { A11y, Autoplay } from "swiper/modules";
 import { HiStar } from "react-icons/hi2";
 import "swiper/css";
-import "swiper/css/pagination";
 
 const reviews = [
-  {
-    name: "Rohit Thakur",
-    role: "Travel Photographer",
-    img: "/images/rohit.png",
-    text: "One of the best resorts I've visited. Excellent hospitality, quick service, peaceful atmosphere, and outstanding food. Luxurious, child-friendly, and great value.",
-  },
-  {
-    name: "Nitesh Prash",
-    role: "Lifestyle Influencer",
-    img: "/images/nitish.png",
-    text: "Nice place, everything is good — views, swimming pool, rooms and food. Service can be improved.",
-  },
-  {
-    name: "arobindu sark",
-    role: "Heritage Hunter",
-    img: "/images/arobindu-sarkar.png",
-    text: "Excellent quality and great service. The staff were friendly and helpful, and everything met my expectations. Highly recommended!",
-  },
   {
     name: "Imran Shah",
     role: "Vacation Planner",
     img: "/images/imran.png",
-    text: "Beautiful, quiet place with a great view. Safe, easy to walk around, and perfect for a romantic stroll or photoshoot.",
+    rating: 5,
+    text: "Beautiful, quiet place with a great view. Safe, easy to walk around, and perfect for a romantic stroll or photoshoot. Food is a bit pricey for the taste, but great value overall.",
   },
   {
     name: "Sujit Rav",
     role: "Corporate Guest",
     img: "/images/fbedjn.png",
-    text: "Excellent service from check-in to checkout — the staff was attentive, the rooms were spotless, and the atmosphere was relaxing.",
+    rating: 5,
+    text: "Excellent service from check in to checkout. The staff was attentive, the rooms were spotless and the overall atmosphere was relaxing. Looking forward to visiting again soon.",
+  },
+  {
+    name: "Rohit Thakur",
+    role: "Travel Photographer",
+    img: "/images/rohit.png",
+    rating: 4,
+    text: "One of the best resorts I’ve visited. Excellent hospitality, quick service, peaceful atmosphere, and outstanding food. Luxurious, child-friendly, and great value. Will definitely visit again!",
+  },
+  {
+    name: "Nitesh Prash",
+    role: "Lifestyle Influencer",
+    img: "/images/nitish.png",
+    rating: 5,
+    text: "Nice place everything is good. Views, swimming pool, rooms and food. Service can be improved.",
+  },
+  {
+    name: "Arobindu Sarkar",
+    role: "Heritage Hunter",
+    img: "/images/arobindu-sarkar.png",
+    rating: 5,
+    text: "Excellent quality and great service. The staff were friendly and helpful, and everything met my expectations. Highly recommended!",
   },
 ];
 
 function Card({ r }) {
   return (
-    <div className="flex h-full flex-col rounded-3xl bg-white p-8 shadow-lg">
-      <div className="flex gap-1 text-brand-gold">
+    <figure className="group/card relative rounded-3xl bg-[#f3f1ef] p-8 transition-colors duration-500 in-[.swiper-slide-active]:bg-brand-dark">
+      <img
+        src="/images/shape15.svg"
+        alt=""
+        aria-hidden
+        className="absolute right-8 top-[34px] h-11 w-[74px] opacity-60 in-[.swiper-slide-active]:invert"
+      />
+      <figcaption className="flex items-center gap-4">
+        <img src={r.img} alt="" loading="lazy" className="h-[60px] w-[60px] shrink-0 rounded-full object-cover" />
+        <div>
+          <p className="font-heading text-2xl leading-[29px] text-brand-heading in-[.swiper-slide-active]:text-white">{r.name}</p>
+          <p className="text-base text-brand-text/80 in-[.swiper-slide-active]:text-white">{r.role}</p>
+        </div>
+      </figcaption>
+      <blockquote className="mt-6 pl-0 text-xl leading-[33px] text-brand-text in-[.swiper-slide-active]:text-white sm:pl-[76px]">
+        {r.text}
+      </blockquote>
+      <div className="mt-5 flex gap-1 sm:pl-[76px]" aria-label={`Rated ${r.rating} out of 5`} role="img">
         {Array.from({ length: 5 }).map((_, i) => (
-          <HiStar key={i} />
+          <HiStar
+            key={i}
+            aria-hidden
+            className={`text-lg ${
+              i < r.rating ? "text-brand-dark in-[.swiper-slide-active]:text-white" : "text-black/25 in-[.swiper-slide-active]:text-white/30"
+            }`}
+          />
         ))}
       </div>
-      <p className="mt-4 flex-1 text-sm leading-relaxed text-brand-text">“{r.text}”</p>
-      <div className="mt-6 flex items-center gap-3 border-t border-brand-dark/10 pt-5">
-        <img src={r.img} alt={r.name} className="h-12 w-12 rounded-full object-cover" />
-        <div>
-          <p className="font-heading text-base text-brand-dark">{r.name}</p>
-          <p className="text-xs text-brand-text">{r.role}</p>
-        </div>
-      </div>
-    </div>
+    </figure>
   );
 }
 
 export default function Testimonials() {
   return (
-    <section className="bg-brand-cream py-28">
-      <div className="mx-auto max-w-7xl px-6 lg:px-10">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="mx-auto max-w-2xl text-center"
-        >
-          <p className="mb-3 font-semibold uppercase tracking-[0.2em] text-brand-green">
-            Client's Feedback
-          </p>
-          <h2 className="font-heading text-4xl text-brand-dark sm:text-5xl">
-            What Our Customers Say
-          </h2>
-        </motion.div>
-
-        <div className="mt-14">
-          <Swiper
-            modules={[Autoplay, Pagination]}
-            spaceBetween={28}
-            slidesPerView={1}
-            pagination={{ clickable: true }}
-            autoplay={{ delay: 4000 }}
-            breakpoints={{ 768: { slidesPerView: 2 }, 1024: { slidesPerView: 3 } }}
-            className="!pb-14"
-          >
-            {reviews.map((r) => (
-              <SwiperSlide key={r.name} className="h-auto">
-                <Card r={r} />
-              </SwiperSlide>
-            ))}
-          </Swiper>
-        </div>
+    <section
+      id="testimonials"
+      className="relative overflow-hidden bg-brand-dark bg-cover bg-center pb-40 pt-24 lg:pb-[200px] lg:pt-[125px]"
+      style={{ backgroundImage: "url('/images/hotel-reservations-testimonial-bg.webp')" }}
+    >
+      <div className="absolute inset-0 bg-black/20" aria-hidden />
+      <div className="relative mx-auto max-w-[1290px] px-4 sm:px-6 lg:px-[10px]">
+        <p className="text-base font-medium uppercase leading-4 tracking-[0.96px] text-white">Client&apos;s Feedback</p>
+        <h2 className="mt-6 font-heading text-[36px] leading-[1.2] text-white sm:text-5xl lg:text-[60px] lg:leading-[78px]">
+          What Our Customers Says
+        </h2>
       </div>
+
+      <div className="relative mt-11">
+        <Swiper
+          modules={[A11y, Autoplay]}
+          loop
+          centeredSlides
+          speed={800}
+          spaceBetween={30}
+          slidesPerView={1.15}
+          autoplay={{ delay: 3000, disableOnInteraction: false, pauseOnMouseEnter: true }}
+          breakpoints={{ 768: { slidesPerView: 2 }, 1200: { slidesPerView: 3.6 } }}
+          className="!items-start"
+        >
+          {[...reviews, ...reviews].map((r, i) => (
+            <SwiperSlide key={`${r.name}-${i}`} className="!h-auto">
+              <Card r={r} />
+            </SwiperSlide>
+          ))}
+        </Swiper>
+      </div>
+
+      <img
+        src="/images/section-line-shape.webp"
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute bottom-0 left-0 h-[53px] w-full object-cover"
+      />
     </section>
   );
 }

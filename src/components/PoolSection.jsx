@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { HiOutlineHeart } from "react-icons/hi";
-import { HiOutlineUserGroup, HiOutlineMapPin } from "react-icons/hi2";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { A11y, Keyboard } from "swiper/modules";
+import { HiOutlineHeart, HiHeart } from "react-icons/hi";
+import { HiOutlineMapPin } from "react-icons/hi2";
+import { PiBuildings } from "react-icons/pi";
+import "swiper/css";
 
 const pools = [
   {
@@ -16,88 +19,83 @@ const pools = [
     img: "/images/69b1dce7fe62ffb19c99850d_1773264025308-1.jpg",
     tag: "Group package",
     price: "₹25,000",
+    big: true,
   },
 ];
 
 function PoolCard({ p }) {
   const [liked, setLiked] = useState(false);
   return (
-    <div className="overflow-hidden rounded-2xl bg-white">
-      <div className="flex items-start justify-between p-6 pb-4">
-        <div>
-          <h3 className="font-heading text-xl text-brand-dark">{p.title}</h3>
-          <p className="mt-2 flex items-center gap-2 text-sm text-brand-text">
-            <HiOutlineUserGroup className="text-brand-green" /> {p.tag}
-          </p>
-          <p className="mt-1 flex items-center gap-2 text-sm text-brand-text">
-            <HiOutlineMapPin className="text-brand-green" /> Industrial Area, Patratu, Jharkhand - 829119
-          </p>
+    <article className="group border border-brand-border bg-white p-2">
+      <div className="px-4 pb-5 pt-[19px] sm:px-[17px]">
+        <div className="flex items-center justify-between gap-4">
+          <h3 className="font-heading text-2xl leading-9 text-brand-heading">
+            <Link
+              to="/swimming-pool"
+              className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat transition-[background-size] duration-300 hover:bg-[length:100%_1px]"
+            >
+              {p.title}
+            </Link>
+          </h3>
+          <button
+            type="button"
+            onClick={() => setLiked((v) => !v)}
+            aria-label={liked ? `Remove ${p.title} from wishlist` : `Add ${p.title} to wishlist`}
+            aria-pressed={liked}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-cream text-brand-text transition-colors hover:text-brand-dark"
+          >
+            {liked ? <HiHeart className="text-[#c97a4f]" /> : <HiOutlineHeart />}
+          </button>
         </div>
-        <button
-          onClick={() => setLiked((v) => !v)}
-          aria-label="Add to wishlist"
-          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-brand-cream transition-colors ${liked ? "text-red-500" : "text-brand-dark"}`}
-        >
-          <HiOutlineHeart className={liked ? "fill-current" : ""} />
-        </button>
+        <p className="mt-3 flex items-center gap-2 text-base text-brand-text">
+          <PiBuildings className="text-brand-heading" aria-hidden /> {p.tag}
+        </p>
+        <p className="mt-2 flex items-center gap-2 text-lg text-brand-text">
+          <HiOutlineMapPin className="shrink-0 text-brand-heading" aria-hidden /> Industrial Area Patratu Jharkhand - 829119
+        </p>
       </div>
 
-      <Link to="/swimming-pool" className="group relative block h-64 overflow-hidden">
+      <Link to="/swimming-pool" className="relative block overflow-hidden rounded-[18px]" tabIndex={-1} aria-hidden>
         <img
           src={p.img}
-          alt={p.title}
-          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+          alt=""
+          loading="lazy"
+          className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-        <span className="absolute bottom-4 left-4 rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-dark">
-          From {p.price}
+        <span className="absolute bottom-[15px] left-4 flex items-baseline gap-1.5 bg-[rgba(9,9,11,0.4)] px-[17px] py-1 text-base text-white backdrop-blur-sm">
+          From <span className={p.big ? "font-heading text-2xl" : ""}>{p.price}</span>
         </span>
       </Link>
-    </div>
+    </article>
   );
 }
 
 export default function PoolSection() {
   return (
-    <section id="pools" className="bg-brand-dark py-28">
-      <div className="mx-auto max-w-7xl px-6 lg:px-10">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="mx-auto max-w-2xl text-center"
+    <section id="pools" className="bg-brand-green px-4 py-24 sm:px-[15px] lg:py-[140px]">
+      <div className="text-center">
+        <p className="text-base font-medium uppercase tracking-[0.96px] text-white">Discover Our Pools</p>
+        <h2 className="mt-1.5 font-heading text-[36px] uppercase leading-[1.2] text-white sm:text-5xl lg:text-[60px] lg:leading-[78px]">
+          Swimming Pool &amp; Relaxation
+        </h2>
+      </div>
+
+      <div className="mx-auto mt-14 max-w-[1286px]">
+        <Swiper
+          modules={[A11y, Keyboard]}
+          loop
+          speed={1000}
+          spaceBetween={40}
+          slidesPerView={1}
+          keyboard={{ enabled: true, onlyInViewport: true }}
+          breakpoints={{ 768: { slidesPerView: 2 } }}
         >
-          <p className="mb-3 font-semibold uppercase tracking-[0.2em] text-brand-gold">
-            Discover Our Pools
-          </p>
-          <h2 className="font-heading text-4xl text-white sm:text-5xl">
-            Swimming Pool &amp; Relaxation
-          </h2>
-        </motion.div>
-
-        <div className="mt-14 grid gap-8 sm:grid-cols-2">
-          {pools.map((p, i) => (
-            <motion.div
-              key={p.title}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: i * 0.15 }}
-            >
+          {[...pools, ...pools].map((p, i) => (
+            <SwiperSlide key={`${p.title}-${i}`}>
               <PoolCard p={p} />
-            </motion.div>
+            </SwiperSlide>
           ))}
-        </div>
-
-        <div className="mt-12 text-center">
-          <Link
-            to="/swimming-pool"
-            className="inline-block rounded-full border-2 border-white px-8 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white hover:text-brand-dark"
-          >
-            DISCOVER OUR POOLS
-          </Link>
-        </div>
+        </Swiper>
       </div>
     </section>
   );

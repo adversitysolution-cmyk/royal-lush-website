@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="500" viewBox="0 0 1920 500" fill="none">
+  <mask id="mask0_9197_5158" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="500">
+    <rect width="1920" height="500" fill="#362618"></rect>
+  </mask>
+  <g mask="url(#mask0_9197_5158)">
+    <g filter="url(#filter0_f_9197_5158)">
+      <ellipse cx="960.5" cy="221" rx="408.5" ry="81" fill="#C97A4F" fill-opacity="0.6"></ellipse>
+    </g>
+    <g filter="url(#filter1_f_9197_5158)">
+      <ellipse cx="960" cy="250" rx="128" ry="15" fill="#FFE2D3" fill-opacity="0.1"></ellipse>
+    </g>
+  </g>
+  <defs>
+    <filter id="filter0_f_9197_5158" x="332" y="-80" width="1257" height="602" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood>
+      <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend>
+      <feGaussianBlur stdDeviation="110" result="effect1_foregroundBlur_9197_5158"></feGaussianBlur>
+    </filter>
+    <filter id="filter1_f_9197_5158" x="764" y="167" width="392" height="166" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood>
+      <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend>
+      <feGaussianBlur stdDeviation="34" result="effect1_foregroundBlur_9197_5158"></feGaussianBlur>
+    </filter>
+  </defs>
+</svg>

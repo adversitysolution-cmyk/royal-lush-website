@@ -2,87 +2,120 @@ import { Link } from "react-router-dom";
 import { HiOutlineEnvelope, HiOutlinePhone, HiOutlineMapPin } from "react-icons/hi2";
 import { FaFacebookF, FaInstagram, FaXTwitter, FaLinkedinIn } from "react-icons/fa6";
 
-const marqueeItems = [
-  "THE ART OF LIVING BEAUTIFULLY",
-  "YOUR PRIVATE RETREAT",
-  "WHERE LUXURY MEETS TIMELESS ELEGANCE",
+const bandItems = ["The Art of Living Beautifully", "Your Private Retreat", "Where Luxury Meets Timeless Elegance"];
+
+const socials = [
+  { icon: FaFacebookF, label: "Facebook" },
+  { icon: FaInstagram, label: "Instagram" },
+  { icon: FaXTwitter, label: "X (Twitter)" },
+  { icon: FaLinkedinIn, label: "LinkedIn" },
 ];
 
+const YEAR = new Date().getFullYear();
+
+const linkClass = "text-lg leading-[30px] text-white/70 transition-colors hover:text-white";
+
 export default function Footer() {
-  const line = [...marqueeItems, ...marqueeItems];
+  const line = [...bandItems, ...bandItems];
   return (
-    <footer className="bg-brand-dark pt-16 text-white/80">
-      <div className="overflow-hidden border-b border-white/10 pb-10">
-        <div className="flex w-max animate-marquee-reverse gap-10 whitespace-nowrap">
+    <footer className="bg-brand-green">
+      {/* Scrolling band */}
+      <div className="overflow-hidden bg-[#362618] pb-14 pt-10 lg:pb-[85px] lg:pt-[65px]" aria-hidden>
+        <div className="flex w-max animate-marquee items-center gap-10 whitespace-nowrap pr-10 [animation-duration:45s]">
           {line.map((item, i) => (
-            <span key={i} className="font-heading text-lg text-white/40 sm:text-xl">
-              {item} <span className="mx-4 text-brand-gold">•</span>
+            <span key={i} className="flex items-center gap-10">
+              <span className="h-16 w-16 shrink-0 rounded-full bg-brand-green lg:h-[106px] lg:w-[106px]" />
+              <span className="font-heading text-5xl uppercase leading-none text-white/30 lg:text-[88px]">{item}</span>
             </span>
           ))}
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-16 sm:grid-cols-2 lg:grid-cols-4 lg:px-10">
-        <div>
-          <img src="/images/cropped-rls.png" alt="The Royal Lush" className="h-14 w-auto" />
-          <p className="mt-5 text-sm leading-relaxed">
-            Welcome to The Royal Lush, where every stay is designed to be more than a
-            getaway — it is an experience of comfort, warmth and timeless elegance.
+      <div className="mx-auto grid max-w-[1320px] gap-12 px-4 py-14 sm:grid-cols-2 sm:px-6 lg:grid-cols-[415px_1fr] lg:gap-0 lg:px-[15px] lg:py-0">
+        <div className="lg:border-r lg:border-white/10 lg:py-[49px] lg:pr-10">
+          <Link to="/" aria-label="The Royal Lush home">
+            <img src="/images/cropped-rls.png" alt="The Royal Lush" className="h-[150px] w-[150px] object-contain" />
+          </Link>
+          <p className="mt-7 max-w-[291px] text-lg leading-[30px] text-white/70">
+            Welcome to Royal Lush, where every stay is designed to be more than a getaway—it is an experience of refined
+            comfort, serene surroundings, and exceptional hospitality.
           </p>
-          <h4 className="mt-6 font-heading text-base text-white">Follow Us On</h4>
-          <div className="mt-3 flex gap-3">
-            {[FaFacebookF, FaInstagram, FaXTwitter, FaLinkedinIn].map((Icon, i) => (
-              <a
-                key={i}
-                href="#"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-brand-gold hover:text-brand-dark"
-              >
-                <Icon size={14} />
-              </a>
+          <h2 className="mt-12 font-heading text-xl leading-5 text-white">Follow Us On:</h2>
+          <ul className="mt-4 flex gap-4">
+            {socials.map(({ icon: Icon, label }) => (
+              <li key={label}>
+                <a
+                  href="#"
+                  aria-label={label}
+                  className="flex h-9 w-9 items-center justify-center bg-white/10 text-white transition-colors hover:bg-white hover:text-brand-green"
+                >
+                  <Icon size={14} aria-hidden />
+                </a>
+              </li>
             ))}
+          </ul>
+        </div>
+
+        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[282px_280px_1fr] lg:gap-0">
+          <nav aria-labelledby="footer-quick" className="lg:pl-[62px] lg:pt-[55px]">
+            <h2 id="footer-quick" className="font-heading text-2xl leading-[29px] text-white">
+              Quick Links
+            </h2>
+            <ul className="mt-9 flex flex-col gap-[19px]">
+              <li><Link to="/about" className={linkClass}>About Us</Link></li>
+              <li><Link to="/about" className={linkClass}>Why Choose Us</Link></li>
+              <li><Link to="/about" className={linkClass}>FAQ Questions</Link></li>
+            </ul>
+            <h2 className="mt-[120px] hidden text-lg leading-[18px] text-white lg:block">We Are Available:</h2>
+            <p className="mt-3 hidden text-lg text-white/70 lg:block">24×7</p>
+          </nav>
+
+          <nav aria-labelledby="footer-company" className="lg:pt-[55px]">
+            <h2 id="footer-company" className="font-heading text-2xl leading-[29px] text-white">
+              Company
+            </h2>
+            <ul className="mt-9 flex flex-col gap-[19px]">
+              <li><Link to="/contact" className={linkClass}>Get In Touch</Link></li>
+              <li><a href="#" className={linkClass}>Privacy Policy</a></li>
+              <li><a href="#" className={linkClass}>Terms &amp; Conditions</a></li>
+            </ul>
+          </nav>
+
+          <div className="lg:border-l lg:border-white/10 lg:pb-[46px] lg:pl-[60px] lg:pt-[54px]">
+            <h2 className="font-heading text-2xl leading-[29px] text-white">Contact Info</h2>
+            <ul className="mt-9 flex flex-col gap-[19px]">
+              <li className="flex items-center gap-3">
+                <HiOutlinePhone className="shrink-0 text-white" aria-hidden />
+                <a href="tel:+919153989089" className={linkClass}>+91 91539 89089</a>
+              </li>
+              <li className="flex items-center gap-3">
+                <HiOutlineEnvelope className="shrink-0 text-white" aria-hidden />
+                <a href="mailto:royallushresort@gmail.com" className={linkClass}>royallushresort@gmail.com</a>
+              </li>
+              <li className="flex items-start gap-3">
+                <HiOutlineMapPin className="mt-1.5 shrink-0 text-white" aria-hidden />
+                <span className="text-lg leading-[30px] text-white/70">Industrial Area Patratu Jharkhand - 829119</span>
+              </li>
+            </ul>
+            <div className="mt-8 lg:hidden">
+              <h2 className="text-lg text-white">We Are Available:</h2>
+              <p className="mt-1 text-lg text-white/70">24×7</p>
+            </div>
           </div>
-        </div>
-
-        <div>
-          <h4 className="font-heading text-lg text-white">Quick Links</h4>
-          <ul className="mt-5 flex flex-col gap-3 text-sm">
-            <li><Link to="/about" className="hover:text-brand-gold">About Us</Link></li>
-            <li><Link to="/about" className="hover:text-brand-gold">Why Choose Us</Link></li>
-            <li><Link to="/about" className="hover:text-brand-gold">FAQ Questions</Link></li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 className="font-heading text-lg text-white">Company</h4>
-          <ul className="mt-5 flex flex-col gap-3 text-sm">
-            <li><Link to="/contact" className="hover:text-brand-gold">Get In Touch</Link></li>
-            <li><a href="#" className="hover:text-brand-gold">Privacy Policy</a></li>
-            <li><a href="#" className="hover:text-brand-gold">Terms &amp; Conditions</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 className="font-heading text-lg text-white">Contact Info</h4>
-          <ul className="mt-5 flex flex-col gap-4 text-sm">
-            <li className="flex items-center gap-3">
-              <HiOutlinePhone className="text-brand-gold" /> +91 91539 89089
-            </li>
-            <li className="flex items-center gap-3">
-              <HiOutlineEnvelope className="text-brand-gold" /> royallushresort@gmail.com
-            </li>
-            <li className="flex items-start gap-3">
-              <HiOutlineMapPin className="mt-0.5 text-brand-gold" />
-              Industrial Area, Patratu, Jharkhand - 829119
-            </li>
-          </ul>
-          <p className="mt-5 text-xs">
-            We Are Available: <span className="font-semibold text-white">24×7</span>
-          </p>
         </div>
       </div>
 
-      <div className="border-t border-white/10 py-6 text-center text-xs text-white/50">
-        Copyright © {new Date().getFullYear()} The Royal Lush. All Rights Reserved.
+      <div className="border-t border-white/10 bg-[#362618]">
+        <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-3 px-4 py-6 text-center sm:px-6 md:flex-row md:text-left lg:px-[15px]">
+          <p className="text-lg text-white/70">
+            Copyright © {YEAR} The Royal Lush. All Rights Reserved.
+          </p>
+          <ul className="flex items-center gap-3 text-lg">
+            <li><a href="#" className="text-white/70 hover:text-white">Terms of Use</a></li>
+            <li aria-hidden className="text-white/70">•</li>
+            <li><a href="#" className="text-white/70 hover:text-white">Privacy Policy</a></li>
+          </ul>
+        </div>
       </div>
     </footer>
   );

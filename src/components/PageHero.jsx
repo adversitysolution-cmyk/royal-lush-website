@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 export default function PageHero({ eyebrow, title, crumb, bg = "/images/sidebar-01.png" }) {
   return (
     <section
-      className="relative flex min-h-[55vh] items-center overflow-hidden bg-brand-dark pt-24"
+      className="relative flex min-h-[55vh] items-center overflow-hidden bg-brand-dark"
       style={{
         backgroundImage: `url('${bg}')`,
         backgroundSize: "cover",

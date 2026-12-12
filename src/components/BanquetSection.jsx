@@ -1,68 +1,45 @@
-import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
+import SectionHeading from "./SectionHeading";
 
 const packages = [1, 2, 3].map((n) => ({
   id: n,
-  title: "Wedding Venue Package",
-  sub: "(1-3 Days)",
+  title: "Wedding Venue Package (1-3 Days)",
+  price: "350,000",
   img: "/images/pexels-thevisionaryvows-32994497-scaled.jpg",
 }));
 
 export default function BanquetSection() {
   return (
-    <section id="banquet" className="bg-white py-28">
-      <div className="mx-auto max-w-7xl px-6 lg:px-10">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="mx-auto max-w-2xl text-center"
-        >
-          <p className="mb-3 font-semibold uppercase tracking-[0.2em] text-brand-green">
-            Banquet &amp; Wedding Venues
-          </p>
-          <h2 className="font-heading text-4xl text-brand-dark sm:text-5xl">
-            Celebrate Your Special Moments
-          </h2>
-        </motion.div>
+    <section id="banquet" className="bg-white pb-24 pt-4 lg:pb-[140px]">
+      <div className="mx-auto max-w-[1290px] px-4 sm:px-6 lg:px-0">
+        <SectionHeading pill eyebrow="Banquet & Wedding Venues" lines={["Celebrate Your Special Moments"]} />
 
-        <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {packages.map((pkg, i) => (
-            <motion.div
+        <div className="mt-14 grid gap-[30px] sm:grid-cols-2 lg:grid-cols-3 lg:px-[15px]">
+          {packages.map((pkg) => (
+            <Link
               key={pkg.id}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: i * 0.1 }}
+              to="/banquet-wedding"
+              className="group relative block h-[420px] overflow-hidden bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-heading lg:h-[470px]"
             >
-              <Link
-                to="/banquet-wedding"
-                className="group relative block h-96 overflow-hidden rounded-2xl"
-              >
-                <img
-                  src={pkg.img}
-                  alt={pkg.title}
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 p-6">
-                  <h3 className="font-heading text-xl text-white">
-                    {pkg.title} <span className="block text-sm font-normal text-white/80">{pkg.sub}</span>
-                  </h3>
-                </div>
-              </Link>
-            </motion.div>
+              <img
+                src={pkg.img}
+                alt=""
+                loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent" />
+              <p className="absolute left-[30px] top-[30px] -translate-y-2 bg-white px-3 py-1.5 font-heading text-base text-brand-text opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+                From <span className="text-xl text-brand-heading">₹{pkg.price}</span>
+              </p>
+              <div className="absolute inset-x-[30px] bottom-[30px]">
+                <h3 className="font-heading text-[28px] leading-[42px] text-white">
+                  <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat transition-[background-size] duration-300 group-hover:bg-[length:100%_1px]">
+                    {pkg.title}
+                  </span>
+                </h3>
+              </div>
+            </Link>
           ))}
-        </div>
-
-        <div className="mt-12 text-center">
-          <Link
-            to="/banquet-wedding"
-            className="inline-block rounded-full border-2 border-brand-dark px-8 py-3.5 text-sm font-semibold text-brand-dark transition-colors hover:bg-brand-dark hover:text-white"
-          >
-            DISCOVER BANQUET &amp; WEDDING
-          </Link>
         </div>
       </div>
     </section>

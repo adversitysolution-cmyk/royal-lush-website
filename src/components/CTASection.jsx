@@ -1,36 +1,50 @@
-import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
+import { HiChevronRight } from "react-icons/hi2";
 
 export default function CTASection() {
   return (
     <section
-      className="relative bg-fixed bg-cover bg-center py-32"
-      style={{ backgroundImage: "url('/images/sidebar-02.png')" }}
+      id="reserve"
+      className="relative overflow-hidden bg-brand-green bg-cover bg-center px-4 pb-16 pt-20 sm:px-[15px] lg:pb-[90px] lg:pt-[90px]"
+      style={{ backgroundImage: "url('/images/hotel-reservation-cta-shade-1.svg')" }}
     >
-      <div className="absolute inset-0 bg-brand-dark/80" />
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.7 }}
-        className="relative z-10 mx-auto max-w-2xl px-6 text-center"
-      >
-        <p className="mb-3 font-semibold uppercase tracking-[0.2em] text-brand-gold">
+      {/* Left decoration */}
+      <div className="pointer-events-none absolute left-[86px] top-[210px] hidden xl:block" aria-hidden>
+        <img src="/images/hotel-reservation-cta-2.jpg" alt="" className="h-[210px] w-[210px] rounded-full object-cover" />
+        <img src="/images/footer-shape-4.webp" alt="" className="absolute -top-[15px] left-[44px] h-[222px] w-[222px]" />
+        <img src="/images/hotel-reservation-cta-2.svg" alt="" className="absolute -top-[134px] left-[212px] h-[63px] w-[63px]" />
+        <img src="/images/hotel-reservation-cta-1.svg" alt="" className="absolute -top-[86px] left-[257px] h-[25px] w-[25px]" />
+      </div>
+
+      {/* Right decoration */}
+      <div className="pointer-events-none absolute right-[126px] top-[90px] hidden xl:block" aria-hidden>
+        <img src="/images/hotel-reservation-cta-1.jpg" alt="" className="h-[210px] w-[210px] rounded-full object-cover" />
+        <img src="/images/footer-shape-5.webp" alt="" className="absolute left-[59px] top-px h-[222px] w-[222px]" />
+        <img src="/images/hotel-reservation-cta-shape-3.svg" alt="" className="absolute -left-[53px] top-[265px] h-[73px] w-[73px]" />
+      </div>
+
+      <div className="relative mx-auto max-w-[685px] text-center">
+        <p className="text-base font-medium uppercase leading-4 tracking-[0.96px] text-white/70">
           Book Your Stay at The Royal Lush
         </p>
-        <h2 className="font-heading text-4xl text-white sm:text-5xl">
-          Reserve Your Perfect Stay Today
+        <h2 className="mt-3 font-heading text-[36px] leading-[1.2] text-white sm:text-5xl lg:text-[60px] lg:leading-[78px]">
+          Reserve Your Perfect
+          <br className="hidden sm:block" /> Stay Today
         </h2>
-        <p className="mt-5 text-white/70">
-          Experience comfort, warm hospitality and a relaxing atmosphere at The Royal Lush.
-          Plan your stay with us and make every moment truly memorable.
+        <p className="mx-auto mt-6 max-w-[525px] text-lg leading-[30px] text-white/70">
+          Experience comfort, warm hospitality and a relaxing atmosphere at The Royal Lush. Plan your stay with us and
+          make every moment truly memorable.
         </p>
-        <a
-          href="#book"
-          className="mt-8 inline-block rounded-full bg-white px-10 py-4 text-sm font-semibold tracking-wide text-brand-dark transition-transform hover:scale-105"
+        <Link
+          to="/accommodations/rooms-suites"
+          className="group mt-11 inline-flex h-14 items-center gap-4 rounded-full bg-brand-dark pl-2 pr-[30px] text-lg font-medium text-white transition-colors hover:bg-black"
         >
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-dark transition-transform duration-200 group-hover:translate-x-0.5">
+            <HiChevronRight aria-hidden />
+          </span>
           BOOK YOUR STAY
-        </a>
-      </motion.div>
+        </Link>
+      </div>
     </section>
   );
 }
