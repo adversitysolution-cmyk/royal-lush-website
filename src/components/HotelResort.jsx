@@ -7,7 +7,7 @@ export default function HotelResort() {
   return (
     <section id="resort" className="relative overflow-hidden bg-white px-4 pb-24 pt-20 sm:px-[15px] min-[1320px]:pb-[130px] min-[1320px]:pt-[119px]">
       <div className="text-center">
-        <p className="text-base font-medium uppercase leading-[27px] tracking-[0.96px] text-[#c97a4f]">Hotel &amp; Resort</p>
+        <p className="text-base font-medium uppercase leading-[27px] tracking-[0.96px] text-brand-copper-text">Hotel &amp; Resort</p>
         <RevealText
           lines={["Experience Comfort & Luxury", "with Memories Made at The Royal Lush"]}
           className="mt-4 font-heading text-[36px] leading-[1.2] text-brand-heading sm:text-5xl min-[1320px]:text-[60px] min-[1320px]:leading-[80px]"
@@ -51,7 +51,7 @@ export default function HotelResort() {
           </p>
           <Link
             to="/accommodations/rooms-suites"
-            className="mt-9 inline-flex items-center gap-1.5 text-lg font-medium leading-none text-brand-heading hover:underline"
+            className="-my-2 mt-7 inline-flex items-center gap-1.5 py-2 text-lg font-medium leading-none text-brand-heading hover:underline"
           >
             EXPLORE MORE <HiChevronRight className="text-xs" aria-hidden />
           </Link>

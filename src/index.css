@@ -12,13 +12,41 @@
   --color-brand-gold: #c9a675;
   --color-brand-text: #555e63;
   --color-brand-heading: #185936;
-  --color-brand-secondary: #5eb253;
+  --color-brand-secondary: #3f7c37;
+  --color-brand-copper: #c97a4f;
+  --color-brand-copper-text: #a65b32;
   --color-brand-field: #f4f2f0;
   --color-brand-border: #eaeaea;
 }
 
 html {
   scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@layer base {
+button,
+[role="button"],
+select,
+summary,
+label[for] {
+  cursor: pointer;
+}
+
+a,
+button {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-copper);
+  outline-offset: 3px;
+}
 }
 
 body {

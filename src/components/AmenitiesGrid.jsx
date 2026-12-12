@@ -1,3 +1,4 @@
+import { useReducedMotion } from "framer-motion";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { A11y, Autoplay, Pagination } from "swiper/modules";
 import { FaParking, FaSwimmingPool, FaHotel } from "react-icons/fa";
@@ -49,6 +50,7 @@ function AmenityCard({ a }) {
 }
 
 export default function AmenitiesGrid() {
+  const reduceMotion = useReducedMotion();
   return (
     <section
       id="amenities"
@@ -73,12 +75,14 @@ export default function AmenitiesGrid() {
         </div>
 
         <Swiper
+          onFocus={(e) => e.currentTarget.swiper?.autoplay?.stop()}
+          onBlur={(e) => !reduceMotion && !e.currentTarget.contains(e.relatedTarget) && e.currentTarget.swiper?.autoplay?.start()}
           modules={[A11y, Autoplay, Pagination]}
           loop
           speed={800}
           spaceBetween={18}
           slidesPerView={1}
-          autoplay={{ delay: 3000, disableOnInteraction: false, pauseOnMouseEnter: true }}
+          autoplay={reduceMotion ? false : { delay: 3000, disableOnInteraction: false, pauseOnMouseEnter: true }}
           pagination={{ clickable: true }}
           breakpoints={{ 768: { slidesPerView: 3 }, 1200: { slidesPerView: 5 } }}
           className="amenities-swiper mt-14 !pb-16 lg:mt-[60px]"

@@ -59,7 +59,7 @@ function FeatureCard({ f, className = "" }) {
       <p className={`mt-3 text-lg leading-[30px] ${dark ? "text-white" : "text-brand-text"}`}>{f.desc}</p>
       <Link
         to="/about"
-        className={`mt-7 inline-flex items-center gap-1.5 text-lg font-medium leading-none ${
+        className={`-my-2 mt-5 inline-flex items-center gap-1.5 py-2 text-lg font-medium leading-none ${
           dark ? "text-white" : "text-[#362618]"
         } hover:underline`}
       >

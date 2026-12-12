@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { HiX } from "react-icons/hi";
@@ -28,6 +28,8 @@ export default function Navbar() {
   const [openOn, setOpenOn] = useState(null);
   const open = openOn === pathname;
   const setOpen = (v) => setOpenOn(v ? pathname : null);
+  const closeRef = useRef(null);
+  const menuButtonRef = useRef(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 100);
@@ -38,9 +40,14 @@ export default function Navbar() {
 
   useEffect(() => {
     if (!open) return;
+    closeRef.current?.focus();
+    const menuButton = menuButtonRef.current;
     const onKey = (e) => e.key === "Escape" && setOpenOn(null);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      menuButton?.focus({ preventScroll: true });
+    };
   }, [open]);
 
   const isActive = (link) =>
@@ -100,6 +107,7 @@ export default function Navbar() {
             BOOK NOW
           </Link>
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setOpen(true)}
             className="flex h-14 w-16 items-center justify-center rounded-full bg-brand-heading text-2xl text-white transition-colors hover:bg-brand-dark lg:w-20"
@@ -134,6 +142,7 @@ export default function Navbar() {
               <div className="flex items-center justify-between">
                 <img src="/images/cropped-rls.png" alt="The Royal Lush" className="h-16 w-auto" />
                 <button
+                  ref={closeRef}
                   type="button"
                   onClick={() => setOpen(false)}
                   className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-2xl text-brand-heading"
