@@ -1,3 +1,19 @@
+// Room content mirrors theroyallush.com (rooms list + accommodation detail pages).
+// Fields slug/name/type/guests/price/cover/tagline/desc are also used by the home RoomsSection.
+
+const ADDRESS = "Industrial Area Patratu Jharkhand - 829119";
+
+export const amenityIcons = {
+  "24/7 Strong Security": "/images/security.svg",
+  "Comfortable Bed & Pillows": "/images/hotel.svg",
+  "Comfortable Seating": "/images/sofa.svg",
+  "Fireplace For Atmosphere": "/images/burning.svg",
+  "Free and Reliable Internet": "/images/connection.svg",
+  "Healthy Organic Food": "/images/food.svg",
+  "Smart TV with Streaming": "/images/film.svg",
+  "Towels and Washcloths": "/images/towels.svg",
+};
+
 export const rooms = [
   {
     slug: "suite-room",
@@ -8,13 +24,23 @@ export const rooms = [
     tagline: "Experience refined comfort in our spacious Suite Room",
     desc: "Experience extra space, elegant interiors and modern comforts in our Suite Room, designed for a relaxing and memorable stay.",
     images: [
-      "/images/Elegant-Hotel-Suite-with-Teal-Velvet-Seating-1.png",
-      "/images/Elegant-Teal-Hotel-Suite-Retreat-2.png",
-      "/images/Luxurious-Teal-Velvet-Hotel-Suite-3.png",
       "/images/Teal-and-Gold-Luxury-Hotel-Suite-4.png",
+      "/images/Luxurious-Teal-Velvet-Hotel-Suite-3.png",
+      "/images/Elegant-Teal-Hotel-Suite-Retreat-2.png",
+      "/images/Elegant-Hotel-Suite-with-Teal-Velvet-Seating-1.png",
     ],
     cover: "/images/suite-room.png",
-    details: { guests: 4, bedrooms: 1, bathrooms: 1, view: "Sea View", bed: "King Size" },
+    attributes: [
+      { key: "guests", label: "Guests", value: "4" },
+      { key: "amenities" },
+      { key: "view", label: "View", value: "Sea View" },
+      { key: "bed", label: "Bed Type", value: "King Size" },
+      { key: "categories", label: "Categories", value: "Rooms" },
+      { key: "bedrooms", label: "Bedrooms", value: "1" },
+      { key: "bathrooms", label: "Bathrooms", value: "1" },
+    ],
+    maxAdults: 2,
+    maxChildren: 1,
     included: [
       "LED TV",
       "Air-conditioning and heating",
@@ -25,6 +51,7 @@ export const rooms = [
       "24 hour room service",
       "Safe electronic room key",
       "Free breakfast starting at 5:30am - 9:00am",
+      "Maximum occupancy: 2",
       "Telephone support 24/7",
       "Concierge service",
     ],
@@ -35,6 +62,8 @@ export const rooms = [
       "Fireplace For Atmosphere",
       "Free and Reliable Internet",
     ],
+    tags: ["Classic", "Economy", "24 7 Strong Security"],
+    similar: ["dormitory-room", "deluxe-room"],
   },
   {
     slug: "deluxe-room",
@@ -45,15 +74,27 @@ export const rooms = [
     tagline: "Experience comfort and elegance in our Deluxe Room",
     desc: "Relax in our well-appointed Deluxe Room, featuring comfortable furnishings and a welcoming atmosphere for a pleasant stay.",
     images: [
-      "/images/Cozy-Modern-Hotel-Bedroom-Retreat-2.png",
       "/images/Luxurious-Green-and-Gold-Hotel-Suite-5.png",
       "/images/Luxury-Hotel-Suite-Seating-Area-4.png",
+      "/images/Cozy-Modern-Hotel-Bedroom-Retreat-2.png",
       "/images/Elegant-Green-and-Gold-Hotel-Retreat-1.png",
     ],
     cover: "/images/delux-room.png",
-    details: { guests: 2, bedrooms: 1, bathrooms: 1, view: "Sea View", bed: "King Size" },
+    attributes: [
+      { key: "adults", label: "Adults", value: "2" },
+      { key: "children", label: "Children", value: "1" },
+      { key: "amenities" },
+      { key: "view", label: "View", value: "Sea View" },
+      { key: "bed", label: "Bed Type", value: "King Size" },
+      { key: "categories", label: "Categories", value: "Rooms" },
+      { key: "bedrooms", label: "Bedrooms", value: "1" },
+      { key: "bathrooms", label: "Bathrooms", value: "1" },
+      { key: "location", label: "Location", value: ADDRESS },
+    ],
+    maxAdults: 2,
+    maxChildren: 1,
     included: [
-      "40-inch Samsung LED TV",
+      "40-inch Samsung® LED TV",
       "Air-conditioning and heating",
       "Rooms equipped with high speed Wifi",
       "Daily maid service",
@@ -62,7 +103,9 @@ export const rooms = [
       "24 hour room service",
       "Safe electronic room key",
       "Free breakfast starting at 5:30am - 9:00am",
+      "Maximum occupancy: 2",
       "Hubway bicycles located directly out door",
+      "Separate bathtub and rain shower",
       "Telephone support 24/7",
       "Concierge service",
     ],
@@ -74,6 +117,8 @@ export const rooms = [
       "Free and Reliable Internet",
       "Healthy Organic Food",
     ],
+    tags: ["Classic", "Economy", "24 7 Strong Security"],
+    similar: ["dormitory-room", "suite-room", "daily-swimming"],
   },
   {
     slug: "dormitory-room",
@@ -84,22 +129,38 @@ export const rooms = [
     tagline: "Convenient stay in our spacious Dormitory Room",
     desc: "Enjoy a comfortable and convenient stay in our spacious dormitory, ideal for groups and budget-conscious travellers.",
     images: [
-      "/images/Symmetrical-Four-Bed-Modern-Guest-Room-1.png",
-      "/images/Modern-Four-Bed-Dormitory-Interior-2.png",
-      "/images/Modern-Four-Bed-Dormitory-Interior-3.png",
       "/images/Symmetrical-Four-Bed-Modern-Dormitory-4.png",
+      "/images/Modern-Four-Bed-Dormitory-Interior-3.png",
+      "/images/Modern-Four-Bed-Dormitory-Interior-2.png",
+      "/images/Symmetrical-Four-Bed-Modern-Guest-Room-1.png",
     ],
     cover: "/images/dormiitory-rroom.png",
-    details: { guests: 1, bedrooms: 1, bathrooms: 1, view: "Street View", bed: "Single" },
+    attributes: [
+      { key: "guests", label: "Guests", value: "1" },
+      { key: "amenities" },
+      { key: "view", label: "View", value: "Street View" },
+      { key: "bed", label: "Bed Type", value: "Single" },
+      { key: "categories", label: "Categories", value: "Rooms" },
+      { key: "bedrooms", label: "Bedrooms", value: "1" },
+      { key: "bathrooms", label: "Bathrooms", value: "1" },
+      { key: "location", label: "Location", value: ADDRESS },
+    ],
+    maxAdults: 1,
+    maxChildren: 0,
+    perBed: true,
     included: [
-      "40-inch Samsung LED TV",
+      "40-inch Samsung® LED TV",
       "Air-conditioning and heating",
       "Rooms equipped with high speed Wifi",
       "Daily maid service",
+      "Separate bathtub and rain shower",
       "Express check-in/check-out",
       "24 hour room service",
       "Safe electronic room key",
       "Free breakfast starting at 5:30am - 9:00am",
+      "Maximum occupancy: 2",
+      "Hubway bicycles located directly out door",
+      "Separate bathtub and rain shower",
       "Telephone support 24/7",
       "Concierge service",
     ],
@@ -109,7 +170,37 @@ export const rooms = [
       "Smart TV with Streaming",
       "Towels and Washcloths",
     ],
+    tags: ["Classic", "Economy", "24 7 Strong Security"],
+    similar: ["suite-room", "deluxe-room", "pool-parties"],
   },
 ];
+
+// Non-room "accommodation" products that the live site lists under "Browse Similar Escape".
+export const extraEscapes = {
+  "daily-swimming": {
+    slug: "daily-swimming",
+    name: "Daily Swimming",
+    href: "/swimming-pool",
+    guests: "50 Persons",
+    priceText: "₹500 / adult / day · ₹400 / child / day",
+    cover: "/images/classic-rectangle-pools1-1.jpg",
+    tagline: "Details Here About Daily Swimming",
+    desc: "Enjoy a refreshing swimming experience at The Royal Lush! Daily swimming access is available at...",
+  },
+  "pool-parties": {
+    slug: "pool-parties",
+    name: "Pool Parties",
+    href: "/swimming-pool",
+    guests: "Group package",
+    price: "25,000",
+    period: "Per Day",
+    cover: "/images/69b1dce7fe62ffb19c99850d_1773264025308-1.jpg",
+    tagline: "Details Here About Pool Party",
+    desc: "Celebrate special moments with an exciting pool party at The Royal Lush! Our pool party...",
+  },
+};
+
+// Order used on the Rooms & Suites list page (matches live).
+export const listOrder = ["deluxe-room", "suite-room", "dormitory-room"];
 
 export const getRoomBySlug = (slug) => rooms.find((r) => r.slug === slug);

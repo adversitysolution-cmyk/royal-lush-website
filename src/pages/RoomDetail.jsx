@@ -1,220 +1,167 @@
-import { useState } from "react";
-import { useParams, Link, Navigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { HiOutlineUserGroup, HiOutlineHome, HiOutlineEye, HiOutlineCheckCircle } from "react-icons/hi2";
-import PageHero from "../components/PageHero";
-import { rooms, getRoomBySlug } from "../data/rooms";
+import { useEffect, useState } from "react";
+import { useParams, Navigate, useLocation } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
+import { HiOutlineHeart, HiHeart } from "react-icons/hi";
+import { PiShareNetwork, PiCheckCircleFill } from "react-icons/pi";
+import { FaFacebookF, FaXTwitter, FaLinkedinIn } from "react-icons/fa6";
+import RoomsPageTitle from "../components/rooms/RoomsPageTitle";
+import RoomGallery from "../components/rooms/RoomGallery";
+import RoomSidebar from "../components/rooms/RoomSidebar";
+import EscapeCard from "../components/rooms/EscapeCard";
+import { getRoomBySlug, extraEscapes, amenityIcons } from "../data/rooms";
+
+const pill =
+  "inline-flex h-[41px] items-center gap-2.5 rounded-full border border-brand-border bg-white px-[18px] text-lg text-brand-text transition-colors hover:border-brand-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-heading";
+
+function MetaActions({ room }) {
+  const [liked, setLiked] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const url = typeof window !== "undefined" ? encodeURIComponent(window.location.href) : "";
+  const text = encodeURIComponent(`${room.name} at The Royal Lush`);
+  const shares = [
+    { Icon: FaFacebookF, label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${url}` },
+    { Icon: FaXTwitter, label: "X", href: `https://twitter.com/intent/tweet?url=${url}&text=${text}` },
+    { Icon: FaLinkedinIn, label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${url}` },
+  ];
+  return (
+    <div className="mt-10 flex flex-wrap items-center gap-2">
+      <button type="button" onClick={() => setLiked((v) => !v)} aria-pressed={liked} className={pill}>
+        {liked ? <HiHeart aria-hidden className="text-brand-copper" /> : <HiOutlineHeart aria-hidden className="text-brand-dark" />}
+        {liked ? "Added to Wishlist" : "Add to Wishlist"}
+      </button>
+      <button
+        type="button"
+        onClick={() => setShareOpen((v) => !v)}
+        aria-expanded={shareOpen}
+        aria-controls="room-share-links"
+        className={pill}
+      >
+        <PiShareNetwork aria-hidden className="text-brand-dark" /> Share
+      </button>
+      {shareOpen && (
+        <ul id="room-share-links" className="flex gap-2.5">
+          {shares.map(({ Icon, label, href }) => (
+            <li key={label}>
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Share on ${label} (opens in a new tab)`}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-brand-border bg-white text-brand-heading transition-colors hover:bg-brand-heading hover:text-white"
+              >
+                <Icon aria-hidden />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export default function RoomDetail() {
   const { slug } = useParams();
+  const { hash } = useLocation();
   const room = getRoomBySlug(slug);
-  const [activeImg, setActiveImg] = useState(0);
-  const [form, setForm] = useState({ checkIn: "", checkOut: "", adults: 1, children: 0 });
+  const reduceMotion = useReducedMotion();
 
-  if (!room) return <Navigate to="/" replace />;
+  useEffect(() => {
+    if (hash !== "#booking-form") return;
+    const t = setTimeout(() => document.getElementById("booking-form")?.scrollIntoView({ block: "start", behavior: "instant" }), 50);
+    return () => clearTimeout(t);
+  }, [hash, slug]);
 
-  const others = rooms.filter((r) => r.slug !== slug);
-  const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  if (!room) return <Navigate to="/accommodations/rooms-suites" replace />;
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    alert(
-      `Reservation request for ${room.name}\nCheck-in: ${form.checkIn || "—"}\nCheck-out: ${form.checkOut || "—"}\nAdults: ${form.adults}  Children: ${form.children}`
-    );
+  const similar = room.similar.map((s) => getRoomBySlug(s) || extraEscapes[s]).filter(Boolean);
+  const half = Math.ceil(room.included.length / 2);
+  const columns = [room.included.slice(0, half), room.included.slice(half)];
+  const fadeUp = {
+    initial: reduceMotion ? false : { opacity: 0, y: 30 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true, margin: "-40px" },
+    transition: { duration: 0.6 },
   };
 
   return (
     <>
-      <PageHero eyebrow="Accommodations" title={room.name} crumb={room.name} bg={room.cover} />
+      <RoomsPageTitle
+        title={room.name}
+        crumbs={[
+          { label: "Home", to: "/" },
+          { label: "Accommodation Type", to: "/accommodations/rooms-suites" },
+          { label: room.name },
+        ]}
+      />
 
-      <section className="bg-white py-20">
-        <div className="mx-auto grid max-w-7xl gap-12 px-6 lg:grid-cols-[1.6fr_1fr] lg:px-10">
-          <div>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="overflow-hidden rounded-3xl"
-            >
-              <img
-                src={room.images[activeImg]}
-                alt={room.name}
-                className="h-[420px] w-full object-cover"
-              />
+      <div className="px-4 pb-16 pt-20 sm:px-6 lg:px-[15px] lg:pb-20 lg:pt-[130px]">
+        <div className="mx-auto grid max-w-[1290px] gap-14 lg:grid-cols-[minmax(0,1fr)_410px] lg:gap-[50px] xl:gap-[65px]">
+          <div className="min-w-0">
+            <RoomGallery key={room.slug} images={room.images} name={room.name} />
+            <MetaActions room={room} />
+
+            <motion.div {...fadeUp} className="mt-[29px]">
+              <h2 className="font-heading text-[26px] leading-[1.2] text-brand-heading sm:text-[32px]">{room.tagline}</h2>
+              <p className="mt-2.5 text-base leading-[1.66] text-brand-text sm:text-lg">{room.desc}</p>
+
+              <h2 className="mt-[38px] font-heading text-[26px] leading-[1.2] text-brand-heading sm:text-[32px]">
+                What&apos;s Included in This Room Package?
+              </h2>
+              <div className="mt-[31px] grid gap-x-10 sm:grid-cols-2 xl:grid-cols-[332px_minmax(0,1fr)] xl:gap-x-[92px]">
+                {columns.map((col, ci) => (
+                  <ul key={ci} className="flex flex-col gap-[18px] max-sm:gap-3 max-sm:[&+ul]:mt-3">
+                    {col.map((item, i) => (
+                      <li key={`${item}-${i}`} className="flex items-start gap-[5px] text-base leading-[30px] text-brand-text sm:text-lg">
+                        <PiCheckCircleFill aria-hidden className="mt-[6px] w-[23px] shrink-0 text-lg text-brand-dark" />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+              </div>
+              <hr className="mx-2.5 my-[37px] border-t-2 border-[#8f8f8f]/60" />
             </motion.div>
-            <div className="mt-4 grid grid-cols-4 gap-3">
-              {room.images.map((img, i) => (
-                <button
-                  key={img}
-                  onClick={() => setActiveImg(i)}
-                  className={`overflow-hidden rounded-xl border-2 transition-colors ${
-                    activeImg === i ? "border-brand-green" : "border-transparent"
-                  }`}
-                >
-                  <img src={img} alt="" className="h-20 w-full object-cover" />
-                </button>
-              ))}
-            </div>
 
-            <div className="mt-10">
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand-green">
-                From ₹{room.price} / Night
-              </p>
-              <h2 className="mt-2 font-heading text-3xl text-brand-dark">{room.tagline}</h2>
-              <p className="mt-4 text-brand-text">{room.desc}</p>
-            </div>
-
-            <div className="mt-10 grid gap-3 rounded-2xl bg-brand-cream p-6 sm:grid-cols-4">
-              {[
-                { icon: HiOutlineUserGroup, label: `Guests: ${room.details.guests}` },
-                { icon: HiOutlineHome, label: `Bedrooms: ${room.details.bedrooms}` },
-                { icon: HiOutlineEye, label: room.details.view },
-                { icon: HiOutlineHome, label: `Bed: ${room.details.bed}` },
-              ].map((d) => (
-                <div key={d.label} className="flex items-center gap-2 text-sm text-brand-dark">
-                  <d.icon className="text-brand-green" />
-                  {d.label}
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-10">
-              <h3 className="font-heading text-2xl text-brand-dark">
-                What's Included in This Room Package?
-              </h3>
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                {room.included.map((item) => (
-                  <div key={item} className="flex items-start gap-2 text-sm text-brand-text">
-                    <HiOutlineCheckCircle className="mt-0.5 flex-shrink-0 text-brand-green" />
-                    {item}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-10">
-              <h3 className="font-heading text-2xl text-brand-dark">Room Amenities</h3>
-              <div className="mt-5 flex flex-wrap gap-3">
+            <motion.div {...fadeUp} className="pt-2.5">
+              <h2 className="font-heading text-[26px] leading-[1.2] text-brand-heading sm:text-[32px]">Room Amenities</h2>
+              <ul className="mt-[35px] grid gap-x-5 gap-y-[25px] sm:grid-cols-2">
                 {room.amenities.map((a) => (
-                  <span
-                    key={a}
-                    className="rounded-full bg-brand-green/10 px-4 py-2 text-xs font-medium text-brand-green"
-                  >
-                    {a}
-                  </span>
+                  <li key={a} className="flex items-center gap-[15px]">
+                    <img src={amenityIcons[a]} alt="" width={40} height={40} loading="lazy" className="h-10 w-10 shrink-0" />
+                    <span className="font-heading text-xl leading-[1.2] text-brand-text sm:text-2xl">{a}</span>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </motion.div>
+
+            <motion.div {...fadeUp} className="mt-5 rounded-2xl bg-brand-cream pb-[70px] pt-[65px] text-center">
+              <p className="font-heading text-[80px] leading-[80px] text-brand-dark">0.0</p>
+              <p className="mt-[15px] text-lg leading-[30px] text-brand-text">No Review</p>
+            </motion.div>
           </div>
 
-          <aside>
-            <form
-              onSubmit={handleSubmit}
-              className="sticky top-28 rounded-3xl bg-brand-green p-7 text-white shadow-xl"
-            >
-              <h3 className="font-heading text-xl">Reservation Form</h3>
-              <div className="mt-6 flex flex-col gap-4">
-                <label className="flex flex-col gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-white/70">
-                    Check-in Date *
-                  </span>
-                  <input
-                    type="date"
-                    required
-                    value={form.checkIn}
-                    onChange={update("checkIn")}
-                    className="rounded-lg bg-white/10 px-4 py-3 text-sm outline-none ring-1 ring-white/20 focus:ring-brand-gold [color-scheme:dark]"
-                  />
-                </label>
-                <label className="flex flex-col gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-white/70">
-                    Check-out Date *
-                  </span>
-                  <input
-                    type="date"
-                    required
-                    value={form.checkOut}
-                    onChange={update("checkOut")}
-                    className="rounded-lg bg-white/10 px-4 py-3 text-sm outline-none ring-1 ring-white/20 focus:ring-brand-gold [color-scheme:dark]"
-                  />
-                </label>
-                <label className="flex flex-col gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-white/70">
-                    Adults
-                  </span>
-                  <select
-                    value={form.adults}
-                    onChange={update("adults")}
-                    className="rounded-lg bg-white/10 px-4 py-3 text-sm outline-none ring-1 ring-white/20 focus:ring-brand-gold [color-scheme:dark]"
-                  >
-                    {Array.from({ length: room.details.guests }, (_, i) => i + 1).map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex flex-col gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-white/70">
-                    Children (below 10)
-                  </span>
-                  <select
-                    value={form.children}
-                    onChange={update("children")}
-                    className="rounded-lg bg-white/10 px-4 py-3 text-sm outline-none ring-1 ring-white/20 focus:ring-brand-gold [color-scheme:dark]"
-                  >
-                    {Array.from({ length: 6 }, (_, i) => i).map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  type="submit"
-                  className="mt-2 rounded-lg bg-white px-6 py-3.5 text-sm font-semibold text-brand-dark transition-transform hover:scale-105"
-                >
-                  Reserve Now — ₹{room.price}/night
-                </button>
-              </div>
-
-              <div className="mt-8 border-t border-white/20 pt-6 text-sm">
-                <p className="font-heading text-base">Let's Connect With Us</p>
-                <p className="mt-2 text-white/70">Customer Support</p>
-                <p className="font-medium">+91 91539 89089</p>
-                <p className="mt-2 text-white/70">Need Live Support?</p>
-                <p className="font-medium">royallushresort@gmail.com</p>
-              </div>
-            </form>
+          <aside aria-label={`${room.name} booking and details`} className="min-w-0">
+            <RoomSidebar room={room} />
           </aside>
         </div>
-      </section>
+      </div>
 
-      <section className="bg-brand-cream py-20">
-        <div className="mx-auto max-w-7xl px-6 lg:px-10">
-          <h3 className="font-heading text-3xl text-brand-dark">Browse Similar Escape</h3>
-          <div className="mt-10 grid gap-8 sm:grid-cols-2">
-            {others.map((r) => (
-              <Link
-                key={r.slug}
-                to={`/accommodation/${r.slug}`}
-                className="group overflow-hidden rounded-3xl bg-white shadow-lg transition-shadow hover:shadow-2xl"
-              >
-                <div className="h-56 overflow-hidden">
-                  <img
-                    src={r.cover}
-                    alt={r.name}
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                </div>
-                <div className="p-6">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-brand-green">
-                    From ₹{r.price} / Night
-                  </p>
-                  <h4 className="mt-2 font-heading text-xl text-brand-dark">{r.name}</h4>
-                </div>
-              </Link>
+      <section aria-labelledby="similar-title" className="px-4 pb-20 sm:px-6 lg:px-[15px] lg:pb-[130px]">
+        <div className="mx-auto max-w-[1290px]">
+          <hr className="border-brand-border" />
+          <h2
+            id="similar-title"
+            className="mt-16 font-heading text-[36px] leading-[1.2] text-brand-heading sm:text-5xl lg:mt-[105px] lg:text-[60px] lg:leading-[72px]"
+          >
+            Browse Similar Escape
+          </h2>
+          <ul className="mt-10 grid gap-[30px] sm:grid-cols-2 lg:mt-[60px] lg:grid-cols-3">
+            {similar.map((item, i) => (
+              <motion.li key={item.slug} {...fadeUp} transition={{ duration: 0.6, delay: i * 0.08 }}>
+                <EscapeCard item={item} />
+              </motion.li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
     </>

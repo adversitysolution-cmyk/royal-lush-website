@@ -5,6 +5,8 @@
   --font-heading: "Marcellus", serif;
   --font-body: "Jost", sans-serif;
 
+  --breakpoint-wide: 82.5rem;
+
   --color-brand-dark: #041c00;
   --color-brand-green: #123b2a;
   --color-brand-green-light: #1b5338;

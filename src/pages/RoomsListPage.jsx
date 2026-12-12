@@ -1,70 +1,80 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
-import PageHero from "../components/PageHero";
-import { rooms } from "../data/rooms";
+import RoomsPageTitle from "../components/rooms/RoomsPageTitle";
+import { getRoomBySlug, listOrder } from "../data/rooms";
+
+const btnClass =
+  "inline-flex min-h-12 items-center justify-center rounded-lg border border-[#20583f] bg-[#20583f] px-[22px] py-3 text-sm font-semibold leading-[1.4] text-white transition-colors hover:border-[#143d2c] hover:bg-[#143d2c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20583f]";
 
 export default function RoomsListPage() {
+  const reduceMotion = useReducedMotion();
+  const list = listOrder.map(getRoomBySlug).filter(Boolean);
+
   return (
     <>
-      <PageHero eyebrow="Accommodations" title="Rooms & Suites" crumb="Rooms & Suites" />
+      <RoomsPageTitle title="Rooms & Suites" crumbs={[{ label: "Home", to: "/" }, { label: "Rooms & Suites" }]} />
 
-      <section className="bg-brand-cream py-24">
-        <div className="mx-auto max-w-7xl px-6 lg:px-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="mx-auto max-w-2xl text-center"
-          >
-            <p className="mb-3 font-semibold uppercase tracking-[0.2em] text-brand-green">
-              Explore Our Rooms
-            </p>
-            <h2 className="font-heading text-4xl text-brand-dark sm:text-5xl">
-              Comfortable Stays for Every Guest
+      <section className="bg-white px-4 py-20 sm:px-6 lg:px-[15px] lg:pb-[190px] lg:pt-[130px]">
+        <div className="mx-auto max-w-[1290px]">
+          <div className="mx-auto mb-7 max-w-[780px] text-center sm:mb-[42px]">
+            <h2 className="mb-4 font-heading text-[30px] leading-[1.15] text-[#20583f] sm:text-[38px] lg:text-[46px]">
+              Find your perfect stay
             </h2>
-          </motion.div>
-
-          <div className="mt-14 grid gap-8 lg:grid-cols-3">
-            {rooms.map((room, i) => (
-              <motion.div
-                key={room.slug}
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1, duration: 0.6 }}
-                className="group overflow-hidden rounded-3xl bg-white shadow-lg transition-shadow hover:shadow-2xl"
-              >
-                <div className="relative h-64 overflow-hidden">
-                  <img
-                    src={room.cover}
-                    alt={room.name}
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                  <div className="absolute left-4 top-4 flex gap-2">
-                    <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-brand-dark">
-                      {room.type}
-                    </span>
-                    <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-brand-dark">
-                      {room.guests}
-                    </span>
-                  </div>
-                </div>
-                <div className="p-6">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-brand-green">
-                    From ₹{room.price} / Night
-                  </p>
-                  <h3 className="mt-2 font-heading text-2xl text-brand-dark">{room.name}</h3>
-                  <p className="mt-2 text-sm text-brand-text">{room.desc}</p>
-                  <Link
-                    to={`/accommodation/${room.slug}`}
-                    className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-green transition-colors hover:text-brand-dark"
-                  >
-                    EXPLORE NOW <span aria-hidden>→</span>
-                  </Link>
-                </div>
-              </motion.div>
-            ))}
+            <p className="mb-3 text-base leading-[1.8] text-brand-text sm:text-lg">
+              Choose from our Deluxe Rooms, spacious Suites, or shared Dormitory beds at The Royal Lush. Explore each
+              option and check availability for your dates.
+            </p>
+            <p className="text-sm leading-[1.7] text-[#5c665f] sm:text-[15px]">
+              Dormitory stays are booked per bed at ₹1,200 per night. Different guests may share the same dormitory.
+            </p>
           </div>
+
+          <ul className="grid gap-6 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
+            {list.map((room, i) => {
+              const href = `/accommodation/${room.slug}`;
+              return (
+                <motion.li
+                  key={room.slug}
+                  initial={reduceMotion ? false : { opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ delay: i * 0.08, duration: 0.6 }}
+                  className="flex flex-col overflow-hidden rounded-[18px] border border-[#e4e8e0] bg-white shadow-[0_8px_28px_rgba(20,60,40,0.05)]"
+                >
+                  <Link to={href} tabIndex={-1} aria-hidden className="block overflow-hidden">
+                    <img
+                      src={room.cover}
+                      alt=""
+                      width={1000}
+                      height={640}
+                      className="block h-[220px] w-full object-cover transition-transform duration-700 hover:scale-105 sm:h-[230px]"
+                    />
+                  </Link>
+                  <div className="flex flex-1 flex-wrap content-start items-center gap-3.5 p-[25px]">
+                    <h3 className="w-full font-heading text-[28px] leading-10 text-[#20583f] sm:text-[32px]">
+                      <Link
+                        to={href}
+                        className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat transition-[background-size] duration-300 hover:bg-[length:100%_1px]"
+                      >
+                        {room.name}
+                      </Link>
+                    </h3>
+                    <p className="mb-2 w-full text-[19px] leading-[22.8px] text-brand-text">
+                      <span className="sr-only">Prices start at: </span>
+                      <span className="font-heading text-2xl text-brand-dark">₹{room.price}</span>{" "}
+                      <span>/Per Night</span>
+                    </p>
+                    <Link to={href} className={btnClass}>
+                      View Details<span className="sr-only">: {room.name}</span>
+                    </Link>
+                    <Link to={`${href}#booking-form`} className={btnClass}>
+                      Book<span className="sr-only"> {room.name}</span>
+                    </Link>
+                  </div>
+                </motion.li>
+              );
+            })}
+          </ul>
         </div>
       </section>
     </>
