@@ -1,0 +1,103 @@
+@import url("https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-heading: "Marcellus", serif;
+  --font-body: "Jost", sans-serif;
+
+  --color-forest-950: #071d14;
+  --color-forest-900: #0b2a1d;
+  --color-forest-800: #123b2a;
+  --color-forest-700: #185936;
+  --color-forest-600: #1f6b43;
+  --color-forest-100: #e4efe7;
+  --color-forest-50: #f1f7f2;
+  --color-gold: #c9a675;
+  --color-gold-light: #e3cfa4;
+  --color-copper: #a65b32;
+  --color-page: #f7f3ee;
+  --color-ink: #1d2a24;
+  --color-muted: #5f6b66;
+  --color-line: #e8e2da;
+
+  /* Status palette (docs/DASHBOARDS.md §1) */
+  --color-st-confirmed-bg: #dbe8fb;
+  --color-st-confirmed: #1f4f99;
+  --color-st-checkedin-bg: #dcefdc;
+  --color-st-checkedin: #23662f;
+  --color-st-checkedout-bg: #ececec;
+  --color-st-checkedout: #575757;
+  --color-st-hold-bg: #fcefd2;
+  --color-st-hold: #8a5300;
+  --color-st-cancelled-bg: #f8dede;
+  --color-st-cancelled: #962f2f;
+  --color-st-blocked-bg: #efefef;
+  --color-st-blocked: #4f4f4f;
+  --color-st-cleaning-bg: #fdebd3;
+  --color-st-cleaning: #8f4f00;
+  --color-st-available-bg: #dff3e4;
+  --color-st-available: #1a6b35;
+  --color-st-occupied-bg: #fbe3e1;
+  --color-st-occupied: #a3221b;
+  --color-st-enquiry-bg: #ece6fb;
+  --color-st-enquiry: #5a3fa3;
+
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+  }
+  h1,
+  h2,
+  h3,
+  .font-heading {
+    font-family: var(--font-heading);
+    font-weight: 400;
+  }
+  button,
+  [role="button"],
+  select,
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-forest-600);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-gold-light);
+  }
+}
+
+@layer components {
+  .card {
+    background: #fff;
+    border: 1px solid var(--color-line);
+    border-radius: 18px;
+  }
+  .hatch {
+    background-image: repeating-linear-gradient(135deg, #e4e4e4 0 6px, #f3f3f3 6px 12px);
+  }
+  .scroll-x {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
