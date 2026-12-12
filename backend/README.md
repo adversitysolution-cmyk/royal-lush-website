@@ -2,7 +2,15 @@
 
 Node.js + TypeScript API server for The Royal Lush: rooms, swimming pool and banquet bookings, payments, notifications and the staff admin API.
 
-**Status:** planned. The full design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract in [`../api/openapi.yaml`](../api/openapi.yaml). Build starts in Phase 2, after the WordPress audit (Phase 1) answers the open business questions.
+**Status:** Phase 2 catalogue slice. This checkout includes the initial catalogue migration and loopback-only public room routes. Staff sessions, booking and payment routes, frontend API wiring, and deployment are pending. The complete design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract is in [`../api/openapi.yaml`](../api/openapi.yaml).
+
+## Local catalogue setup
+
+1. Use Node.js 22.18+ and a disposable PostgreSQL database. Install the backend packages with `npm install` and review the generated lockfile before sharing or deploying this checkout.
+2. Set `DATABASE_URL` in your local environment. Apply the initial migration once with `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/migrations/0001_catalogue.sql` using a migration role.
+3. Load approved catalogue data separately and explicitly activate the room types to publish. For API runtime, use a database role with SELECT access limited to `room_types` and `room_type_images`. The rooms endpoints expose neither individual room units nor guest data.
+4. Run `npm run check`, `npm test` and `npm start` from this directory. Check `GET http://127.0.0.1:4000/api/v1/rooms` and the corresponding slug endpoint.
+5. Verify the migration and both routes against PostgreSQL before wiring the React room views or staging a deployment.
 
 ## Stack
 

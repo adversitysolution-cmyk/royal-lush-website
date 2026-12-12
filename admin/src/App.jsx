@@ -1,21 +1,23 @@
+import { lazy } from "react";
 import { Route, Routes } from "react-router-dom";
 import AppShell from "./components/layout/AppShell";
 import RequirePermission from "./components/RequirePermission";
 import { RoleProvider } from "./auth/roles";
 import { ToastProvider } from "./components/ui";
 import Dashboard from "./pages/Dashboard";
-import BookingCalendar from "./pages/BookingCalendar";
-import Reservations from "./pages/Reservations";
-import BookingDetailPage from "./pages/BookingDetailPage";
-import NewBooking from "./pages/NewBooking";
-import FrontDesk from "./pages/FrontDesk";
-import RoomOperations from "./pages/RoomOperations";
-import RatesInventory from "./pages/RatesInventory";
-import Pool from "./pages/Pool";
-import Events from "./pages/Events";
-import Payments from "./pages/Payments";
-import Guests from "./pages/Guests";
-import NotFound from "./pages/NotFound";
+
+const BookingCalendar = lazy(() => import("./pages/BookingCalendar"));
+const Reservations = lazy(() => import("./pages/Reservations"));
+const BookingDetailPage = lazy(() => import("./pages/BookingDetailPage"));
+const NewBooking = lazy(() => import("./pages/NewBooking"));
+const FrontDesk = lazy(() => import("./pages/FrontDesk"));
+const RoomOperations = lazy(() => import("./pages/RoomOperations"));
+const RatesInventory = lazy(() => import("./pages/RatesInventory"));
+const Pool = lazy(() => import("./pages/Pool"));
+const Events = lazy(() => import("./pages/Events"));
+const Payments = lazy(() => import("./pages/Payments"));
+const Guests = lazy(() => import("./pages/Guests"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 const guard = (perm, el) => <RequirePermission perm={perm}>{el}</RequirePermission>;
 

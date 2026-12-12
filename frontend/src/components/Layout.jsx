@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
@@ -24,7 +25,9 @@ export default function Layout() {
       </a>
       <Navbar />
       <main id="main" tabIndex={-1} className="outline-none">
-        <Outlet />
+        <Suspense fallback={<p role="status" className="p-6">Loading page…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
       <Footer />
     </div>

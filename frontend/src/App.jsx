@@ -1,12 +1,14 @@
+import { lazy } from "react";
 import { Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import Home from "./pages/Home";
-import AboutPage from "./pages/AboutPage";
-import ContactPage from "./pages/ContactPage";
-import BanquetPage from "./pages/BanquetPage";
-import PoolPage from "./pages/PoolPage";
-import RoomsListPage from "./pages/RoomsListPage";
-import RoomDetail from "./pages/RoomDetail";
+
+const AboutPage = lazy(() => import("./pages/AboutPage"));
+const ContactPage = lazy(() => import("./pages/ContactPage"));
+const BanquetPage = lazy(() => import("./pages/BanquetPage"));
+const PoolPage = lazy(() => import("./pages/PoolPage"));
+const RoomsListPage = lazy(() => import("./pages/RoomsListPage"));
+const RoomDetail = lazy(() => import("./pages/RoomDetail"));
 
 function App() {
   return (
