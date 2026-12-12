@@ -75,6 +75,7 @@ export default function AmenitiesGrid() {
         </div>
 
         <Swiper
+          data-reveal
           onFocus={(e) => e.currentTarget.swiper?.autoplay?.stop()}
           onBlur={(e) => !reduceMotion && !e.currentTarget.contains(e.relatedTarget) && e.currentTarget.swiper?.autoplay?.start()}
           modules={[A11y, Autoplay, Pagination]}

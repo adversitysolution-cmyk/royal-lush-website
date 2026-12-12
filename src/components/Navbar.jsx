@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { HiX } from "react-icons/hi";
+import { lockScroll } from "../lib/motion";
 import { HiChevronDown, HiBars3BottomRight, HiOutlineEnvelope, HiOutlinePhone } from "react-icons/hi2";
 
 const navLinks = [
@@ -40,11 +41,13 @@ export default function Navbar() {
 
   useEffect(() => {
     if (!open) return;
+    lockScroll(true);
     closeRef.current?.focus();
     const menuButton = menuButtonRef.current;
     const onKey = (e) => e.key === "Escape" && setOpenOn(null);
     window.addEventListener("keydown", onKey);
     return () => {
+      lockScroll(false);
       window.removeEventListener("keydown", onKey);
       menuButton?.focus({ preventScroll: true });
     };
@@ -133,6 +136,7 @@ export default function Navbar() {
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
+              data-lenis-prevent
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}

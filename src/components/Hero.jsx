@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { HiPlay, HiX } from "react-icons/hi";
 import { HiArrowUpRight } from "react-icons/hi2";
+import { lockScroll } from "../lib/motion";
 
 const slides = [
   "/images/The-Royal-Lush-at-Sunset-1.png",
@@ -33,9 +34,13 @@ export default function Hero() {
 
   useEffect(() => {
     if (!playVideo) return;
+    lockScroll(true);
     const onKey = (e) => e.key === "Escape" && setPlayVideo(false);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      lockScroll(false);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [playVideo]);
 
   const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -49,7 +54,7 @@ export default function Hero() {
   return (
     <section id="home" className="relative overflow-hidden bg-brand-dark lg:min-h-[1043px]">
       {/* Sliding background */}
-      <div className="absolute inset-0" aria-hidden>
+      <div className="absolute inset-x-0 -top-[10%] bottom-0" aria-hidden data-parallax-hero>
         <div
           className="flex h-full transition-transform duration-[1200ms] ease-[cubic-bezier(0.65,0,0.35,1)]"
           style={{ width: `${slides.length * 100}%`, transform: `translateX(-${(active * 100) / slides.length}%)` }}

@@ -113,7 +113,7 @@ export default function AvailabilityServices() {
           </div>
 
           {services.map((s) => (
-            <article key={s.title} className="relative bg-white p-10 lg:min-h-[424px]">
+            <article key={s.title} data-reveal className="relative bg-white p-10 lg:min-h-[424px]">
               <img
                 src="/images/banquet-service-corner.svg"
                 alt=""

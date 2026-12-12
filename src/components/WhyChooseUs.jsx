@@ -42,6 +42,7 @@ function FeatureCard({ f, className = "" }) {
   const dark = f.dark;
   return (
     <article
+      data-reveal
       className={`group relative rounded-3xl p-8 sm:p-[45px] ${dark ? "bg-brand-green text-white" : "bg-white"} ${className}`}
     >
       <div className="flex items-start justify-between">
@@ -81,12 +82,14 @@ export default function WhyChooseUs() {
         src="/images/experience-shape.webp"
         alt=""
         aria-hidden
+        data-parallax="20"
         className="pointer-events-none absolute -left-[254px] -top-2 hidden w-[341px] xl:block"
       />
       <img
         src="/images/experience-shape.webp"
         alt=""
         aria-hidden
+        data-parallax="20"
         className="pointer-events-none absolute -bottom-16 -left-[382px] hidden w-[340px] xl:block"
       />
 
@@ -102,7 +105,7 @@ export default function WhyChooseUs() {
         <FeatureCard f={features[0]} />
 
         {/* Row 2 */}
-        <div className="flex flex-col justify-center">
+        <div data-reveal className="flex flex-col justify-center">
           <div className="flex">
             {avatars.map((a, i) => (
               <img
@@ -121,6 +124,7 @@ export default function WhyChooseUs() {
         </div>
         <FeatureCard f={features[1]} />
         <img
+          data-reveal="scale"
           src="/images/DINING-1.png"
           alt="A chef plating a dish at the resort restaurant"
           loading="lazy"
@@ -130,6 +134,7 @@ export default function WhyChooseUs() {
         {/* Row 3 */}
         <FeatureCard f={features[2]} />
         <img
+          data-reveal="scale"
           src="/images/surrrrr.png"
           alt="Families enjoying the lawns at The Royal Lush"
           loading="lazy"

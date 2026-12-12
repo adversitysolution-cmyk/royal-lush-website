@@ -16,7 +16,7 @@ export function RoomCard({ room }) {
   const [liked, setLiked] = useState(false);
   const href = `/accommodation/${room.slug}`;
   return (
-    <article className="group flex h-full flex-col rounded-3xl border border-brand-border bg-white p-6">
+    <article data-reveal className="group flex h-full flex-col rounded-3xl border border-brand-border bg-white p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-5 text-base text-brand-text">

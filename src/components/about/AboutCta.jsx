@@ -20,7 +20,7 @@ export default function AboutCta() {
           />
         ))}
 
-        <div className="relative mx-auto max-w-[850px] rounded-[20px] bg-[#efeae4] p-6 sm:p-12">
+        <div data-reveal className="relative mx-auto max-w-[850px] rounded-[20px] bg-[#efeae4] p-6 sm:p-12">
           <p className="inline-block rounded-md bg-white px-[15px] pb-[7px] pt-[9px] text-[13px] font-medium uppercase leading-4 tracking-[0.96px] text-brand-dark sm:text-base">
             Your Perfect Getaway Awaits
           </p>

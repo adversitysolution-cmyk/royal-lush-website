@@ -17,6 +17,7 @@ export default function HotelResort() {
       <div className="relative mx-auto mt-12 grid max-w-[1290px] gap-8 md:grid-cols-2 wide:mt-5 wide:block wide:h-[1060px]">
         {/* Main photo with feature tags */}
         <div
+          data-reveal="scale"
           className="relative aspect-square overflow-hidden rounded-3xl bg-cover bg-center p-5 md:col-span-2 wide:absolute wide:left-[220px] wide:top-0 wide:h-[700px] wide:w-[700px]"
           style={{ backgroundImage: "url('/images/WhatsApp-Image-2026-08-31-at-3.38.29-PM-1.jpeg')" }}
           role="img"
@@ -34,6 +35,7 @@ export default function HotelResort() {
 
         {/* Secondary photo */}
         <img
+          data-reveal="scale"
           src="/images/WhatsApp-Image-2026-08-31-at-3.38.28-PM-1-1.jpeg"
           alt="Guests sharing a meal in the restaurant"
           loading="lazy"
@@ -41,7 +43,7 @@ export default function HotelResort() {
         />
 
         {/* Overlapping card */}
-        <div className="rounded-xl border-8 border-white bg-gradient-to-b from-[#fbf8f6] to-[#f9f4ef] px-8 pb-12 pt-10 text-center shadow-[0_30px_60px_rgba(4,28,0,0.06)] sm:pl-[58px] sm:pr-[50px] wide:absolute wide:left-0 wide:top-[390px] wide:w-[380px]">
+        <div data-reveal className="rounded-xl border-8 border-white bg-gradient-to-b from-[#fbf8f6] to-[#f9f4ef] px-8 pb-12 pt-10 text-center shadow-[0_30px_60px_rgba(4,28,0,0.06)] sm:pl-[58px] sm:pr-[50px] wide:absolute wide:left-0 wide:top-[390px] wide:w-[380px]">
           <PiUmbrellaLight className="mx-auto text-[80px] text-brand-dark" aria-hidden />
           <h3 className="mx-auto mt-6 max-w-[256px] font-heading text-[32px] leading-[42px] text-brand-heading">
             A Stay to Remember
@@ -58,7 +60,7 @@ export default function HotelResort() {
         </div>
 
         {/* Closing copy */}
-        <div className="wide:absolute wide:left-[1000px] wide:top-[713px] wide:w-[290px]">
+        <div data-reveal className="wide:absolute wide:left-[1000px] wide:top-[713px] wide:w-[290px]">
           <h3 className="font-heading text-[32px] leading-[38px] text-brand-heading">Moments Worth Cherishing</h3>
           <p className="mt-5 text-lg leading-[30px] text-brand-text">
             From relaxing getaways to memorable family gatherings, The Royal Lush offers a welcoming setting for comfort,

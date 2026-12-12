@@ -23,6 +23,7 @@ export default function AboutWhyChoose() {
         <div className="order-last flex flex-col gap-6 lg:order-none">
           {pillars.map((p) => (
             <article
+              data-reveal
               key={p.title}
               className="flex gap-[25px] rounded-2xl border border-[rgba(54,38,24,0.15)] px-6 py-7 sm:px-[30px] sm:pb-9 sm:pt-[34px]"
             >
@@ -47,6 +48,7 @@ export default function AboutWhyChoose() {
             enjoyable.
           </p>
           <img
+            data-reveal="scale"
             src="/images/reception-image.png"
             alt="The reception lobby at The Royal Lush"
             loading="lazy"

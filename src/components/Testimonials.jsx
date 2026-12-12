@@ -72,6 +72,7 @@ export default function Testimonials() {
       </div>
 
       <div
+        data-reveal
         className="relative mt-11"
         onFocus={() => swiper?.autoplay?.stop()}
         onBlur={(e) => !reduceMotion && !e.currentTarget.contains(e.relatedTarget) && swiper?.autoplay?.start()}

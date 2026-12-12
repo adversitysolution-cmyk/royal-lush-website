@@ -18,6 +18,7 @@ export default function BanquetSection() {
           {packages.map((pkg) => (
             <Link
               key={pkg.id}
+              data-reveal
               to="/banquet-wedding"
               className="group relative block h-[420px] overflow-hidden bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-heading lg:h-[470px]"
             >

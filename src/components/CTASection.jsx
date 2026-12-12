@@ -23,7 +23,7 @@ export default function CTASection() {
         <img src="/images/hotel-reservation-cta-shape-3.svg" alt="" className="absolute -left-[53px] top-[265px] h-[73px] w-[73px]" />
       </div>
 
-      <div className="relative mx-auto max-w-[685px] text-center">
+      <div data-reveal className="relative mx-auto max-w-[685px] text-center">
         <p className="text-base font-medium uppercase leading-4 tracking-[0.96px] text-white/70">
           Book Your Stay at The Royal Lush
         </p>
