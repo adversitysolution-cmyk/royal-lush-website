@@ -17,13 +17,13 @@ type QuoteRow = {
 type Booking = {
   reference: string;
   domain: "room";
-  status: "hold" | "expired";
+  status: "hold" | "expired" | "confirmed";
   guest: Guest;
   total: ReturnType<typeof money>;
   amountPaid: ReturnType<typeof money>;
   amountDue: ReturnType<typeof money>;
   createdAt: string;
-  holdExpiresAt: string;
+  holdExpiresAt: string | null;
   items: Array<{ label: string; from: string; to: string; amount: ReturnType<typeof money> }>;
 };
 
@@ -55,14 +55,19 @@ async function candidates(db: Db, stay: Stay) {
 }
 
 async function priorBooking(db: Db, key: string, requestHash: string): Promise<Booking | null> {
-  const { rows } = await db.query<{ request_hash: string; response: Booking; expired: boolean }>(`
-    SELECT request_hash, response, expires_at <= CURRENT_TIMESTAMP AS expired
+  const { rows } = await db.query<{ request_hash: string; response: Booking; expired: boolean; confirmed_at: Date | null }>(`
+    SELECT request_hash, response, confirmed_at, expires_at <= CURRENT_TIMESTAMP AS expired
     FROM room_holds WHERE idempotency_hash = $1
   `, [key]);
   const prior = rows[0];
   if (!prior) return null;
   if (prior.request_hash !== requestHash) throw new BookingError(409, "This request key has already been used");
+  if (prior.confirmed_at) return { ...prior.response, status: "confirmed", holdExpiresAt: null };
   return { ...prior.response, status: prior.expired ? "expired" : "hold" };
+}
+
+async function lockRoomType(db: PoolClient, slug: string) {
+  await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`royal-lush:room:${slug}`]);
 }
 
 export function createRoomBooking(db: Pool, holdMinutes: number) {
@@ -105,6 +110,60 @@ export function createRoomBooking(db: Pool, holdMinutes: number) {
       };
     },
 
+    async confirmHold(reference: string, staffId: string) {
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const { rows: roomTypes } = await client.query<{ slug: string }>(`
+          SELECT r.slug FROM room_holds h JOIN room_quotes q ON q.id = h.quote_id
+          JOIN room_types r ON r.id = q.room_type_id
+          WHERE h.reference = $1
+        `, [reference]);
+        if (!roomTypes[0]) throw new BookingError(409, "Room hold is unavailable");
+
+        await lockRoomType(client, roomTypes[0].slug);
+        const { rows: holds } = await client.query<{ confirmed_at: Date | null; active: boolean; nights: number }>(`
+          SELECT h.confirmed_at, h.expires_at > clock_timestamp() AS active,
+            q.check_out - q.check_in AS nights
+          FROM room_holds h JOIN room_quotes q ON q.id = h.quote_id
+          WHERE h.reference = $1 FOR UPDATE OF h
+        `, [reference]);
+        const hold = holds[0];
+        if (!hold || (!hold.active && !hold.confirmed_at)) {
+          throw new BookingError(409, "Room hold has expired or is unavailable");
+        }
+        if (hold.confirmed_at) {
+          await client.query("COMMIT");
+          return { reference, status: "confirmed" as const, confirmedAt: hold.confirmed_at.toISOString() };
+        }
+
+        const nights = await client.query(`
+          UPDATE room_stay_nights n SET expires_at = NULL
+          FROM room_units u
+          WHERE n.hold_reference = $1 AND n.expires_at > clock_timestamp()
+            AND u.id = n.room_unit_id AND u.status = 'active'
+        `, [reference]);
+        if (nights.rowCount !== hold.nights) {
+          throw new BookingError(409, "The room is no longer reserved for the entire stay");
+        }
+        const { rows: confirmed } = await client.query<{ confirmed_at: Date }>(`
+          WITH moment AS (SELECT clock_timestamp() AS ts)
+          UPDATE room_holds SET confirmed_at = moment.ts, confirmed_by = $2
+          FROM moment WHERE reference = $1 AND expires_at > moment.ts
+          RETURNING confirmed_at
+        `, [reference, staffId]);
+        if (!confirmed[0]) throw new BookingError(409, "Room hold has expired");
+
+        await client.query("COMMIT");
+        return { reference, status: "confirmed" as const, confirmedAt: confirmed[0].confirmed_at.toISOString() };
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
+
     async hold(quoteId: string, guest: Guest, specialRequests: string | null, requestKey: string): Promise<Booking> {
       const idempotencyHash = hash(requestKey);
       const requestHash = hash(JSON.stringify({ quoteId, guest, specialRequests }));
@@ -135,7 +194,7 @@ export function createRoomBooking(db: Pool, holdMinutes: number) {
           roomType: quote.room_type, checkIn: quote.check_in, checkOut: quote.check_out,
           adults: quote.adults, children: quote.children,
         };
-        await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`royal-lush:room:${stay.roomType}`]);
+        await lockRoomType(client, stay.roomType);
         const { nights } = validateStay(stay);
         const [room] = await candidates(client, stay);
         if (!room || !compatibleRoom(room, nights)) throw new BookingError(409, "Room is unavailable for this stay");

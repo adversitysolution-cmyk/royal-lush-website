@@ -57,14 +57,17 @@ const bookingPool = bookingDatabase && bookingPolicy ? new pg.Pool({
 }) : null;
 bookingPool?.on("error", () => console.error("An idle room booking database connection failed"));
 
+const bookingStore = bookingPool ? createRoomBooking(bookingPool, holdMinutes) : null;
+
 const app = buildApp(createCatalogue(pool), staffPool && staffPolicy && staffMfa ? {
   ...staffPolicy,
   auth: createStaffAuth(createStaffStore(staffPool), staffMfa),
   listRoomUnits: createRoomUnitReader(staffPool),
   summarizeRoomInventory: createRoomInventorySummary(staffPool),
-  roomCalendar: bookingPool ? createRoomCalendar(staffPool) : undefined,
-} : undefined, bookingPool && bookingPolicy ? {
-  store: createRoomBooking(bookingPool, holdMinutes),
+  roomCalendar: bookingStore ? createRoomCalendar(staffPool) : undefined,
+  confirmRoomHold: bookingStore?.confirmHold,
+} : undefined, bookingStore && bookingPolicy ? {
+  store: bookingStore,
   origin: bookingPolicy.origin,
 } : undefined);
 app.addHook("onClose", async () => {

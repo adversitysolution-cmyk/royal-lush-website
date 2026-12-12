@@ -79,6 +79,7 @@ test("staff origins require HTTPS except in explicit loopback development", () =
 type Request = {
   headers: { cookie?: string; origin?: string };
   query?: Record<string, string>;
+  params?: Record<string, string>;
   body?: { email: string; password: string; otp: string };
 };
 type Handler = (request: Request, reply: FastifyReply) => Promise<unknown>;
@@ -92,6 +93,7 @@ test("staff route handlers check role, origin and cookie policy before serving i
   let summaryReads = 0;
   let calendarReads = 0;
   let sessionRevoked = false;
+  let confirmations = 0;
   registerStaffRoutes({
     get: (url: string, options: object | Handler, handler?: Handler) =>
       handlers.set(`GET ${url}`, handler ?? (options as Handler)),
@@ -105,6 +107,7 @@ test("staff route handlers check role, origin and cookie policy before serving i
       async getUser(cookie) {
         if (cookie === token) return owner;
         if (cookie === "accounts-token") return { ...owner, role: "accounts" };
+        if (cookie === "manager-token") return { ...owner, id: "manager", role: "manager" };
         return null;
       },
       async logout() { sessionRevoked = true; },
@@ -117,6 +120,11 @@ test("staff route handlers check role, origin and cookie policy before serving i
       calendarReads++;
       assert.deepEqual([from, to], ["2027-01-01", "2027-01-08"]);
       return { rooms: [] };
+    },
+    async confirmRoomHold(reference, staffId) {
+      confirmations++;
+      assert.equal(staffId, "manager");
+      return { reference, status: "confirmed", confirmedAt: "2027-01-01T00:00:00.000Z" };
     },
     async listRoomUnits() {
       inventoryReads++;
@@ -167,6 +175,17 @@ test("staff route handlers check role, origin and cookie policy before serving i
   assert.equal(calendarReads, 0);
   assert.deepEqual((await call(calendar, { headers: { cookie }, query })).body, { rooms: [] });
   assert.equal(calendarReads, 1);
+  const confirmRoute = "POST /api/v1/admin/bookings/:reference/confirm";
+  const params = { reference: "RL-0123456789ABCDEF01234567" };
+  assert.equal((await call(confirmRoute, { headers: { cookie, origin }, params })).status, 403);
+  assert.equal((await call(confirmRoute, { headers: { origin }, params })).status, 401);
+  const managerCookie = "__Host-rl-staff=manager-token";
+  assert.equal((await call(confirmRoute, { headers: { cookie: managerCookie }, params })).status, 403);
+  assert.equal(confirmations, 0);
+  const confirmed = await call(confirmRoute, { headers: { cookie: managerCookie, origin }, params });
+  assert.equal(confirmed.status, 200);
+  assert.equal((confirmed.body as { status: string }).status, "confirmed");
+  assert.equal(confirmations, 1);
   assert.equal((await call(logoutRoute, { headers: { cookie } })).status, 403);
   assert.equal(sessionRevoked, false);
   assert.equal((await call(logoutRoute, { headers: { origin, cookie } })).status, 204);

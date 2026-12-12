@@ -21,6 +21,7 @@ test("catalogue, migrations, MFA replay protection and staff dashboard work on P
   const db = new pg.Pool({ connectionString: database, options: `-c search_path=${schema}`, max: 3 });
   const origin = "https://staff.example.test";
   const mfa = createStaffMfa(Buffer.alloc(32, 9));
+  const booking = createRoomBooking(db, 15);
   const app = buildApp(createCatalogue(db), {
     origin,
     secureCookie: true,
@@ -28,10 +29,11 @@ test("catalogue, migrations, MFA replay protection and staff dashboard work on P
     listRoomUnits: createRoomUnitReader(db),
     summarizeRoomInventory: createRoomInventorySummary(db),
     roomCalendar: createRoomCalendar(db),
-  }, { store: createRoomBooking(db, 15), origin });
+    confirmRoomHold: booking.confirmHold,
+  }, { store: booking, origin });
   try {
     await control.query(`CREATE SCHEMA ${schema}`);
-    for (const file of ["0001_catalogue.sql", "0002_staff_auth.sql", "0003_staff_mfa.sql", "0004_room_booking.sql"]) {
+    for (const file of ["0001_catalogue.sql", "0002_staff_auth.sql", "0003_staff_mfa.sql", "0004_room_booking.sql", "0005_staff_room_confirmation.sql"]) {
       const sql = await readFile(new URL(`../src/db/migrations/${file}`, import.meta.url), "utf8");
       await db.query(sql);
     }
@@ -124,6 +126,35 @@ test("catalogue, migrations, MFA replay protection and staff dashboard work on P
     assert.equal((await hold(winner)).json().status, "expired");
     assert.deepEqual((await calendar()).json().rooms[0].entries, []);
     assert.equal((await app.inject(`/api/v1/availability?${params}`)).json().results[0].unitsAvailable, 1);
+
+    const confirm = (reference: string) => app.inject({
+      method: "POST", url: `/api/v1/admin/bookings/${reference}/confirm`, headers: { cookie, origin },
+    });
+    assert.equal((await confirm(retry.json().reference)).statusCode, 403);
+
+    await db.query("UPDATE staff_users SET role = 'manager' WHERE id = $1", [id]);
+    assert.equal((await confirm(retry.json().reference)).statusCode, 409);
+    const freshQuote = await quote();
+    assert.equal(freshQuote.statusCode, 200);
+    const freshPayload = { quoteId: freshQuote.json().id, guest: { name: "Test Guest", email: "guest@example.test", phone: "+919000000000" } };
+    const freshKey = randomUUID();
+    const freshHold = () => app.inject({
+      method: "POST", url: "/api/v1/bookings", headers: { origin, "idempotency-key": freshKey }, payload: freshPayload,
+    });
+    const held = await freshHold();
+    assert.equal(held.statusCode, 201);
+    const saved = await confirm(held.json().reference);
+    assert.equal(saved.statusCode, 200);
+    assert.equal(saved.json().status, "confirmed");
+    assert.deepEqual((await confirm(held.json().reference)).json(), saved.json());
+    const resolved = (await freshHold()).json();
+    assert.equal(resolved.status, "confirmed");
+    assert.equal(resolved.amountPaid.amount, 0);
+    assert.equal(resolved.amountDue.amount, 450000);
+    assert.deepEqual((await calendar()).json().rooms[0].entries, [{
+      from: checkIn, to: checkOut, kind: "booking", reference: held.json().reference,
+    }]);
+    assert.deepEqual((await app.inject(`/api/v1/availability?${params}`)).json().results, []);
 
     const logout = await app.inject({ method: "POST", url: "/api/v1/auth/logout", headers: { cookie, origin } });
     assert.equal(logout.statusCode, 204);

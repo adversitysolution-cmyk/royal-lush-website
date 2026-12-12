@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
+import type { createRoomBooking } from "../booking/repository.ts";
 import type { createRoomCalendar } from "../booking/calendar.ts";
-import { canViewRoomUnits, SESSION_SECONDS, type createStaffAuth } from "./service.ts";
+import { canConfirmRoomHolds, canViewRoomUnits, SESSION_SECONDS, type createStaffAuth } from "./service.ts";
 
 export type StaffRoutes = {
   auth: ReturnType<typeof createStaffAuth>;
@@ -9,6 +10,7 @@ export type StaffRoutes = {
   summarizeRoomInventory: () => Promise<{ total: number; active: number; maintenance: number }>;
   listRoomUnits: () => Promise<unknown[]>;
   roomCalendar?: ReturnType<typeof createRoomCalendar>;
+  confirmRoomHold?: ReturnType<typeof createRoomBooking>["confirmHold"];
 };
 
 function readCookie(header: string | undefined, name: string) {
@@ -106,6 +108,25 @@ export function registerStaffRoutes(app: FastifyInstance, staff: StaffRoutes) {
       if (!user) return problem(reply, 401, "Sign in required");
       if (!canViewRoomUnits(user)) return problem(reply, 403, "Access denied");
       return reply.send(await roomCalendar(request.query.from, request.query.to));
+    });
+  }
+
+  const confirmRoomHold = staff.confirmRoomHold;
+  if (confirmRoomHold) {
+    app.post<{ Params: { reference: string } }>("/api/v1/admin/bookings/:reference/confirm", {
+      schema: {
+        params: {
+          type: "object",
+          required: ["reference"],
+          properties: { reference: { type: "string", pattern: "^RL-[0-9A-F]{24}$" } },
+        },
+      },
+    }, async (request, reply) => {
+      if (request.headers.origin !== staff.origin) return problem(reply, 403, "Origin not allowed");
+      const user = await staff.auth.getUser(readCookie(request.headers.cookie, cookieName));
+      if (!user) return problem(reply, 401, "Sign in required");
+      if (!canConfirmRoomHolds(user)) return problem(reply, 403, "Access denied");
+      return reply.send(await confirmRoomHold(request.params.reference, user.id));
     });
   }
 

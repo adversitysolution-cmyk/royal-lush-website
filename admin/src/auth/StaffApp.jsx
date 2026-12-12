@@ -97,7 +97,7 @@ function RoomInventory({ onSessionExpired }) {
   );
 }
 
-function StaffDashboard({ onSessionExpired }) {
+function StaffDashboard({ onSessionExpired, role }) {
   const [dashboard, setDashboard] = useState({ loading: true });
   const [attempt, setAttempt] = useState(0);
 
@@ -146,7 +146,7 @@ function StaffDashboard({ onSessionExpired }) {
         ))}
       </dl>
       <RoomInventory onSessionExpired={onSessionExpired} />
-      <StaffCalendar onSessionExpired={onSessionExpired} />
+      <StaffCalendar onSessionExpired={onSessionExpired} canConfirm={role === "manager" || role === "reception"} />
     </>
   );
 }
@@ -204,7 +204,7 @@ export default function StaffApp() {
         <div className="card p-6 sm:p-8">
           <h1 className="font-heading text-3xl text-forest-900">{session.user.name}</h1>
           <p className="mt-1 text-sm capitalize text-muted">{session.user.role.replaceAll("_", " ")}</p>
-          <StaffDashboard onSessionExpired={sessionExpired} />
+          <StaffDashboard onSessionExpired={sessionExpired} role={session.user.role} />
           <button type="button" disabled={signingOut} onClick={signOut} className="mt-6 rounded-lg border border-line px-4 py-2">
             {signingOut ? "Signing out…" : "Sign out"}
           </button>

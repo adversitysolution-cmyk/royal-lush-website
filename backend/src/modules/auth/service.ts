@@ -94,3 +94,7 @@ export function createStaffAuth(store: AuthStore, mfa: Pick<ReturnType<typeof cr
 export function canViewRoomUnits(user: StaffUser) {
   return user.role === "owner" || user.role === "manager" || user.role === "reception";
 }
+
+export function canConfirmRoomHolds(user: StaffUser) {
+  return user.role === "manager" || user.role === "reception";
+}

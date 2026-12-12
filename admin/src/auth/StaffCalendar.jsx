@@ -18,13 +18,13 @@ function addDays(date, days) {
   return value.toISOString().slice(0, 10);
 }
 
-function CalendarGrid({ rooms, dates }) {
+function CalendarGrid({ rooms, dates, canConfirm, onConfirm, confirming }) {
   if (!rooms.length) return <p className="mt-4">No room units have been added.</p>;
 
   return (
     <div className="mt-4 overflow-x-auto rounded-lg border border-line">
       <table className="w-full text-left text-sm">
-        <caption className="sr-only">Room holds and blocks for seven nights</caption>
+        <caption className="sr-only">Room stays, holds, and blocks for seven nights</caption>
         <thead className="bg-forest-50">
           <tr>
             <th scope="col" className="sticky left-0 bg-forest-50 p-2">Room</th>
@@ -45,8 +45,25 @@ function CalendarGrid({ rooms, dates }) {
                 const entry = room.entries.find(({ from, to }) => from <= date && date < to);
                 const status = entry?.kind === "hold"
                   ? "Hold"
-                  : entry?.kind === "blocked" ? "Blocked" : room.status === "maintenance" ? "Maintenance" : "—";
-                return <td key={date} className={`p-2 ${status === "Hold" ? "bg-amber-50 text-amber-900" : ""}`}>{status}</td>;
+                  : entry?.kind === "booking" ? "Confirmed"
+                    : entry?.kind === "blocked" ? "Blocked" : room.status === "maintenance" ? "Maintenance" : "—";
+                const confirmable = canConfirm && entry?.kind === "hold" && entry.reference && entry.from === date;
+                return (
+                  <td key={date} className={`p-2 ${status === "Hold" ? "bg-amber-50 text-amber-900" : ""}`}>
+                    {status}
+                    {confirmable && (
+                      <button
+                        type="button"
+                        className="mt-1 block font-semibold underline"
+                        aria-label={`Confirm hold for room ${room.unitCode} from ${entry.from}`}
+                        onClick={() => onConfirm(entry.reference)}
+                        disabled={Boolean(confirming)}
+                      >
+                        {confirming === entry.reference ? "Confirming…" : "Confirm stay"}
+                      </button>
+                    )}
+                  </td>
+                );
               })}
             </tr>
           ))}
@@ -56,11 +73,33 @@ function CalendarGrid({ rooms, dates }) {
   );
 }
 
-export default function StaffCalendar({ onSessionExpired }) {
+export default function StaffCalendar({ onSessionExpired, canConfirm }) {
   const [open, setOpen] = useState(false);
   const [from, setFrom] = useState(todayAtResort);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
+  const [confirming, setConfirming] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
+
+  async function confirm(reference) {
+    setConfirming(reference);
+    setConfirmation(null);
+    try {
+      await staffRequest(`/admin/bookings/${encodeURIComponent(reference)}/confirm`, { method: "POST" });
+      setConfirmation({ message: "Stay confirmed." });
+      setAttempt((value) => value + 1);
+    } catch (error) {
+      if (error.status === 401) onSessionExpired();
+      else {
+        setConfirmation({ failed: true, message: error.status === 409
+          ? "This hold can no longer be confirmed."
+          : "Could not confirm the stay. Refresh the calendar before retrying." });
+        if (error.status === 409) setAttempt((value) => value + 1);
+      }
+    } finally {
+      setConfirming(null);
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -89,13 +128,14 @@ export default function StaffCalendar({ onSessionExpired }) {
       ) : (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-            <button type="button" className="underline" onClick={() => setFrom(addDays(from, -week))}>Previous week</button>
-            <button type="button" className="underline" onClick={() => setFrom(addDays(from, week))}>Next week</button>
-            <button type="button" className="underline" onClick={() => setAttempt((value) => value + 1)}>Refresh</button>
+            <button type="button" disabled={Boolean(confirming)} className="underline" onClick={() => setFrom(addDays(from, -week))}>Previous week</button>
+            <button type="button" disabled={Boolean(confirming)} className="underline" onClick={() => setFrom(addDays(from, week))}>Next week</button>
+            <button type="button" disabled={Boolean(confirming)} className="underline" onClick={() => setAttempt((value) => value + 1)}>Refresh</button>
           </div>
+          {confirmation && <p className="mt-3" role={confirmation.failed ? "alert" : "status"}>{confirmation.message}</p>}
           {!current && <p className="mt-3" role="status">Loading calendar…</p>}
           {current?.error && <p className="mt-3" role="alert">{current.error}</p>}
-          {current?.rooms && <CalendarGrid rooms={current.rooms} dates={Array.from({ length: week }, (_, index) => addDays(from, index))} />}
+          {current?.rooms && <CalendarGrid rooms={current.rooms} canConfirm={canConfirm} onConfirm={confirm} confirming={confirming} dates={Array.from({ length: week }, (_, index) => addDays(from, index))} />}
         </>
       )}
     </section>

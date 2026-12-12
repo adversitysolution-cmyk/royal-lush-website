@@ -35,9 +35,10 @@ test("staff calendar bounds the date range and groups adjacent nights without gu
       assert.match(sql, /n\.expires_at IS NULL OR n\.expires_at > CURRENT_TIMESTAMP/);
       assert.doesNotMatch(sql, /\broom_holds\b|\bguest\b/);
       return { rows: [
-        { ...common, from_date: "2027-01-02", to_date: "2027-01-03", reference: "RL-TEST" },
-        { ...common, from_date: "2027-01-03", to_date: "2027-01-04", reference: "RL-TEST" },
-        { ...common, from_date: "2027-01-06", to_date: "2027-01-07", reference: null },
+        { ...common, from_date: "2027-01-02", to_date: "2027-01-03", reference: "RL-TEST", kind: "hold" },
+        { ...common, from_date: "2027-01-03", to_date: "2027-01-04", reference: "RL-TEST", kind: "hold" },
+        { ...common, from_date: "2027-01-06", to_date: "2027-01-07", reference: null, kind: "blocked" },
+        { ...common, from_date: "2027-01-07", to_date: "2027-01-08", reference: "RL-SAVED", kind: "booking" },
         { ...common, unit_code: "A102", unit_status: "maintenance", from_date: null, to_date: null, reference: null },
       ] };
     },
@@ -52,8 +53,33 @@ test("staff calendar bounds the date range and groups adjacent nights without gu
       { unitCode: "A101", roomType: "Suite", status: "active", entries: [
         { from: "2027-01-02", to: "2027-01-04", kind: "hold", reference: "RL-TEST" },
         { from: "2027-01-06", to: "2027-01-07", kind: "blocked", reference: null },
+        { from: "2027-01-07", to: "2027-01-08", kind: "booking", reference: "RL-SAVED" },
       ] },
       { unitCode: "A102", roomType: "Suite", status: "maintenance", entries: [] },
     ],
   });
+});
+
+test("staff confirmation rolls back when a hold no longer owns every night", async () => {
+  const { createRoomBooking } = await import("../src/modules/booking/repository.ts");
+  const statements: string[] = [];
+  const db = {
+    async connect() {
+      return {
+        async query(text: string) {
+          const sql = text.trim();
+          statements.push(sql);
+          if (sql.startsWith("SELECT r.slug")) return { rows: [{ slug: "suite-room" }] };
+          if (sql.startsWith("SELECT h.confirmed_at")) return { rows: [{ confirmed_at: null, active: true, nights: 2 }] };
+          if (sql.startsWith("UPDATE room_stay_nights")) return { rowCount: 1 };
+          return { rows: [] };
+        },
+        release() { statements.push("RELEASE"); },
+      };
+    },
+  } as unknown as Parameters<typeof createRoomBooking>[0];
+
+  await assert.rejects(() => createRoomBooking(db, 15).confirmHold("RL-TEST", "test-staff"), /entire stay/);
+  assert.deepEqual(statements.slice(-2), ["ROLLBACK", "RELEASE"]);
+  assert.equal(statements.some((statement) => statement.includes("UPDATE room_holds")), false);
 });
