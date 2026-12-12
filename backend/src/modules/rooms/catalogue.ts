@@ -1,6 +1,6 @@
 type Image = { url: string; alt: string };
 
-type RoomRow = {
+export type RoomRow = {
   slug: string;
   name: string;
   tagline: string | null;
@@ -23,7 +23,7 @@ type Database = {
   query<Row extends RoomRow>(sql: string, values?: string[]): Promise<{ rows: Row[] }>;
 };
 
-const roomColumns = `
+export const roomColumns = `
   r.slug, r.name, r.tagline, r.bed_type, r.max_adults, r.max_children,
   r.from_price_paise, r.cover_image_url, r.cover_image_alt
 `;
@@ -34,7 +34,11 @@ const inr = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 2,
 });
 
-function toSummary(row: RoomRow) {
+export function money(amount: number) {
+  return { amount, currency: "INR", formatted: inr.format(amount / 100) };
+}
+
+export function toSummary(row: RoomRow) {
   return {
     slug: row.slug,
     name: row.name,
@@ -42,11 +46,7 @@ function toSummary(row: RoomRow) {
     bedType: row.bed_type ?? undefined,
     maxAdults: row.max_adults,
     maxChildren: row.max_children,
-    fromPrice: {
-      amount: row.from_price_paise,
-      currency: "INR",
-      formatted: inr.format(row.from_price_paise / 100),
-    },
+    fromPrice: money(row.from_price_paise),
     coverImage: { url: row.cover_image_url, alt: row.cover_image_alt },
   };
 }

@@ -2,7 +2,7 @@
 
 Node.js + TypeScript API server for The Royal Lush: rooms, swimming pool and banquet bookings, payments, notifications and the staff admin API.
 
-**Status:** Phase 2 implements the public room catalogue, staff sign-in with authenticator MFA, and the staff inventory dashboard. Booking, payment, pool and event routes and their dashboard data remain pending, along with deployment. The complete design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract is in [`../api/openapi.yaml`](../api/openapi.yaml).
+**Status:** Phase 3 adds a staged room search, quote and hold flow to the Phase 2 catalogue and staff inventory portal. Payments, booking confirmation, the staff booking calendar, pool and events remain pending. The complete design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract is in [`../api/openapi.yaml`](../api/openapi.yaml).
 
 ## Local catalogue setup
 
@@ -32,6 +32,15 @@ Node.js + TypeScript API server for The Royal Lush: rooms, swimming pool and ban
 Use `TEST_DATABASE_URL` pointing to a disposable PostgreSQL database to run the migration and API integration test with `npm test`. The test uses its own temporary schema and covers concurrent reuse of one OTP, role changes, and logout.
 
 The staff slice uses encrypted TOTP seeds, database-enforced one-time code acceptance, salted scrypt hashes, opaque session cookies, digested session tokens at rest, four-hour session expiry, exact mutation-origin checks, and a per-process login throttle. Query responses under auth and admin use `Cache-Control: no-store`. In an HTTPS deployment put the staff UI and API behind the same origin; keep `trustProxy` off until trusted proxy settings are defined. Before enabling production staff use, verify the migrations and routes on PostgreSQL, validate operator-controlled MFA recovery, and schedule expiry cleanup for `staff_sessions`. Add a shared throttle for deployments that run multiple API instances.
+
+## Staged room booking
+
+1. Apply `src/db/migrations/0004_room_booking.sql` to the disposable database after the catalogue and staff migrations. Use test room units, guests and rates while verifying the flow. Configure `room_checkout_rules` with the verified total guest limit and stay limits, and publish an explicit `room_nightly_rates` row for each sellable date. Closed types and stays missing a nightly rate are excluded from search.
+2. Set `ROOM_BOOKING_DATABASE_URL` to a separate staging runtime role. It needs SELECT on `room_types`, `room_units`, `room_checkout_rules`, and `room_nightly_rates`, SELECT/INSERT on `room_quotes` and `room_holds`, and SELECT/INSERT/UPDATE on `room_stay_nights`. Booking mutations require the exact `ROOM_BOOKING_ORIGIN` request origin. For local preview use `NODE_ENV=development` and the exact local frontend origin.
+3. Start the public app with `VITE_LIVE_ROOM_CATALOGUE=true VITE_LIVE_ROOM_SEARCH=true npm run dev` from `frontend/`. The availability screen displays API results and quotes. The hold route is available for integration testing using a unique `Idempotency-Key` per booking request. Reuse that key if retrying the same request.
+4. Run `npm test` with `TEST_DATABASE_URL` against a disposable database. The integration suite exercises one successful hold when two quotes compete for the same room, hold expiry, retry behavior, and renewed availability after expiry. Include time zone boundaries, changed rates, and interruptions when testing the browser flow.
+
+This slice prices one room from its configured nightly rates. Confirm tax and deposit rules before adding a payment amount. Checkout, confirmation, and payment remain separate. Before enabling booking mutations publicly, verify PostgreSQL concurrency, add request throttling and bot protection, and define and schedule retention cleanup for expired room-night allocations, holds, and quotes, in dependency order. Future inventory writers must coordinate with the same per-room-type lock and room-night uniqueness constraint.
 
 ## Stack
 

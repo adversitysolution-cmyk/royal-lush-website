@@ -101,7 +101,7 @@ paths:
       tags: [Availability]
       operationId: createQuote
       summary: Server-calculated price for a stay, pool visit or event
-      description: The only place prices are calculated. Quotes are valid for 15 minutes.
+      description: The API calculates prices. Quotes expire after 15 minutes. The staged room API accepts one room with the configured nightly rate.
       requestBody:
         required: true
         content:
@@ -123,7 +123,7 @@ paths:
       summary: Create a booking hold from a quote
       description: |
         Re-validates availability and recalculates the price, then reserves inventory
-        for 15 minutes (status `hold`). Payment confirms it.
+        for the configured hold window (status `hold`). The staged hold flow has no payment or confirmation action.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -762,7 +762,7 @@ components:
 
     Quote:
       type: object
-      required: [id, expiresAt, lines, subtotal, taxes, total, dueNow]
+      required: [id, expiresAt, lines, subtotal, taxes, total]
       properties:
         id: { type: string }
         expiresAt: { type: string, format: date-time }
@@ -786,7 +786,7 @@ components:
               amount: { $ref: "#/components/schemas/Money" }
         total: { $ref: "#/components/schemas/Money" }
         dueNow:
-          description: Deposit or full amount payable now.
+          description: Deposit or full amount payable now once a payment policy is configured.
           $ref: "#/components/schemas/Money"
         cancellationPolicy: { type: string }
 

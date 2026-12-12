@@ -2,7 +2,9 @@ import { lazy } from "react";
 import { Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import Home from "./pages/Home";
+import { liveRoomSearch } from "./lib/roomBooking";
 
+const RoomAvailability = lazy(() => import("./pages/RoomAvailability"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
 const BanquetPage = lazy(() => import("./pages/BanquetPage"));
@@ -15,6 +17,7 @@ function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
+        {liveRoomSearch && <Route path="/availability" element={<RoomAvailability />} />}
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/banquet-wedding" element={<BanquetPage />} />

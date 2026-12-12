@@ -1,4 +1,6 @@
 import { useId, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { liveRoomSearch, roomSearchPath } from "../../lib/roomBooking";
 import {
   PiUserCircle,
   PiUsers,
@@ -56,11 +58,16 @@ function Attributes({ room }) {
 }
 
 function ReservationForm({ room }) {
+  const navigate = useNavigate();
   const id = useId();
   const [form, setForm] = useState({ checkIn: "", checkOut: "", adults: "1", children: "0" });
   const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const onSubmit = (e) => {
     e.preventDefault();
+    if (liveRoomSearch) {
+      navigate(roomSearchPath({ ...form, roomType: room.slug }));
+      return;
+    }
     alert(
       `Checking availability for ${room.name}:\nCheck-in: ${form.checkIn || "—"}\nCheck-out: ${form.checkOut || "—"}\nAdults: ${form.adults}${room.maxChildren > 0 ? `\nChildren: ${form.children}` : ""}`
     );
@@ -108,7 +115,7 @@ function ReservationForm({ room }) {
         {room.maxChildren > 0 && (
           <div>
             <label htmlFor={`${id}-ch`} className={label}>
-              Children <span className="text-brand-text">(below 10 years)</span>
+              Children {!liveRoomSearch && <span className="text-brand-text">(below 10 years)</span>}
             </label>
             <select id={`${id}-ch`} value={form.children} onChange={update("children")} className={`${field} ${selectBg}`}>
               {range(0, room.maxChildren).map((n) => (
@@ -211,7 +218,9 @@ export default function RoomSidebar({ room, catalogueOnly = false }) {
       </div>
 
       {catalogueOnly ? (
-        <p id="booking-form" className={`${widget} scroll-mt-32`}>Contact the resort to check availability for this room.</p>
+        liveRoomSearch
+          ? <ReservationForm room={room} />
+          : <p id="booking-form" className={`${widget} scroll-mt-32`}>Contact the resort to check availability for this room.</p>
       ) : (
         <>
           <ReservationForm room={room} />

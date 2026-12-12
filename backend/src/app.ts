@@ -2,9 +2,15 @@ import Fastify from "fastify";
 import type { createCatalogue } from "./modules/rooms/catalogue.ts";
 import { registerStaffRoutes, type StaffRoutes } from "./modules/auth/routes.ts";
 
+import { registerRoomBooking } from "./modules/booking/routes.ts";
+import { BookingError } from "./modules/booking/rules.ts";
+import type { createRoomBooking } from "./modules/booking/repository.ts";
+
+type BookingRoutes = { store: ReturnType<typeof createRoomBooking>; origin: string };
+
 const roomSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export function buildApp(catalogue: ReturnType<typeof createCatalogue>, staff?: StaffRoutes) {
+export function buildApp(catalogue: ReturnType<typeof createCatalogue>, staff?: StaffRoutes, booking?: BookingRoutes) {
   const app = Fastify({
     disableRequestLogging: true,
     trustProxy: false,
@@ -13,7 +19,7 @@ export function buildApp(catalogue: ReturnType<typeof createCatalogue>, staff?: 
   });
 
   app.addHook("onSend", async (request, reply, payload) => {
-    if (/^\/api\/v1\/(auth|admin)(?:[/?]|$)/.test(request.url)) reply.header("Cache-Control", "no-store");
+    if (/^\/api\/v1\/(auth|admin|availability|quotes|bookings)(?:[/?]|$)/.test(request.url)) reply.header("Cache-Control", "no-store");
     reply.header("X-Content-Type-Options", "nosniff");
     return payload;
   });
@@ -27,6 +33,19 @@ export function buildApp(catalogue: ReturnType<typeof createCatalogue>, staff?: 
   });
 
   app.setErrorHandler((error, request, reply) => {
+    if (error instanceof BookingError) {
+      return reply.code(error.statusCode).type("application/problem+json").send({
+        type: "about:blank", title: error.message, status: error.statusCode,
+      });
+    }
+    if (request.url.startsWith("/api/v1/availability") || request.url.startsWith("/api/v1/quotes") || request.url.startsWith("/api/v1/bookings")) {
+      const status = (error as { validation?: unknown }).validation ? 422 : null;
+      if (status) {
+        return reply.code(status).type("application/problem+json").send({
+          type: "about:blank", title: "Check the booking request fields", status,
+        });
+      }
+    }
     const candidate = (error as { statusCode?: number }).statusCode ?? 500;
     const status = candidate >= 400 && candidate < 500 ? candidate : 500;
     if (status === 500) {
@@ -55,6 +74,7 @@ export function buildApp(catalogue: ReturnType<typeof createCatalogue>, staff?: 
   });
 
   if (staff) registerStaffRoutes(app, staff);
+  if (booking) registerRoomBooking(app, booking.store, booking.origin);
 
   return app;
 }

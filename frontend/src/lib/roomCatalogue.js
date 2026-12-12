@@ -64,6 +64,8 @@ export async function getRoom(slug, signal) {
 
   return {
     ...card,
+    maxAdults: adults,
+    maxChildren: children,
     attributes,
     desc: room.description,
     images: gallery.length ? gallery : [card.cover],

@@ -7,6 +7,7 @@ import { buildApp } from "../src/app.ts";
 import { createRoomInventorySummary, createRoomUnitReader, createStaffStore } from "../src/modules/auth/repository.ts";
 import { createStaffAuth, hashPassword } from "../src/modules/auth/service.ts";
 import { createStaffMfa, totpCode } from "../src/modules/auth/totp.ts";
+import { createRoomBooking } from "../src/modules/booking/repository.ts";
 import { createCatalogue } from "../src/modules/rooms/catalogue.ts";
 
 const database = process.env.TEST_DATABASE_URL;
@@ -25,10 +26,10 @@ test("catalogue, migrations, MFA replay protection and staff dashboard work on P
     auth: createStaffAuth(createStaffStore(db), mfa),
     listRoomUnits: createRoomUnitReader(db),
     summarizeRoomInventory: createRoomInventorySummary(db),
-  });
+  }, { store: createRoomBooking(db, 15), origin });
   try {
     await control.query(`CREATE SCHEMA ${schema}`);
-    for (const file of ["0001_catalogue.sql", "0002_staff_auth.sql", "0003_staff_mfa.sql"]) {
+    for (const file of ["0001_catalogue.sql", "0002_staff_auth.sql", "0003_staff_mfa.sql", "0004_room_booking.sql"]) {
       const sql = await readFile(new URL(`../src/db/migrations/${file}`, import.meta.url), "utf8");
       await db.query(sql);
     }
@@ -79,6 +80,42 @@ test("catalogue, migrations, MFA replay protection and staff dashboard work on P
     const logout = await app.inject({ method: "POST", url: "/api/v1/auth/logout", headers: { cookie, origin } });
     assert.equal(logout.statusCode, 204);
     assert.equal((await dashboard()).statusCode, 401);
+
+    await db.query("UPDATE room_units SET status = 'active' WHERE code = 'A101'");
+    await db.query("INSERT INTO room_checkout_rules VALUES ($1, 3, 1, 15, true)", [rows[0].id]);
+    const { rows: dates } = await db.query<{ check_in: string; check_out: string }>(`
+      SELECT (CURRENT_DATE + 4)::text AS check_in, (CURRENT_DATE + 5)::text AS check_out
+    `);
+    const { check_in: checkIn, check_out: checkOut } = dates[0];
+    await db.query("INSERT INTO room_nightly_rates VALUES ($1, $2::date, 450000)", [rows[0].id, checkIn]);
+
+    const params = new URLSearchParams({ checkIn, checkOut, adults: "2" });
+    const available = await app.inject(`/api/v1/availability?${params}`);
+    assert.equal(available.statusCode, 200);
+    assert.equal(available.json().results[0].unitsAvailable, 1);
+    const quote = () => app.inject({
+      method: "POST", url: "/api/v1/quotes", headers: { origin },
+      payload: { domain: "room", checkIn, checkOut, rooms: [{ roomType: "fixture-suite", adults: 2 }] },
+    });
+    const quotes = await Promise.all([quote(), quote()]);
+    assert.deepEqual(quotes.map(({ statusCode }) => statusCode), [200, 200]);
+    assert.equal(quotes[0].json().total.amount, 450000);
+
+    const keys = [randomUUID(), randomUUID()];
+    const hold = (index: number) => app.inject({
+      method: "POST", url: "/api/v1/bookings", headers: { origin, "idempotency-key": keys[index] },
+      payload: { quoteId: quotes[index].json().id, guest: { name: "Test Guest", email: "guest@example.test", phone: "+919000000000" } },
+    });
+    const holds = await Promise.all([hold(0), hold(1)]);
+    assert.deepEqual(holds.map(({ statusCode }) => statusCode).sort(), [201, 409]);
+    const winner = holds.findIndex(({ statusCode }) => statusCode === 201);
+    const retry = await hold(winner);
+    assert.equal(retry.json().reference, holds[winner].json().reference);
+    assert.deepEqual((await app.inject(`/api/v1/availability?${params}`)).json().results, []);
+    await db.query("UPDATE room_stay_nights SET expires_at = CURRENT_TIMESTAMP - INTERVAL '1 minute'");
+    await db.query("UPDATE room_holds SET expires_at = CURRENT_TIMESTAMP - INTERVAL '1 minute'");
+    assert.equal((await hold(winner)).json().status, "expired");
+    assert.equal((await app.inject(`/api/v1/availability?${params}`)).json().results[0].unitsAvailable, 1);
   } finally {
     try {
       await app.close();
