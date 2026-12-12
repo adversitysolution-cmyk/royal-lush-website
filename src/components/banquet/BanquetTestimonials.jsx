@@ -3,27 +3,8 @@ import { useReducedMotion } from "framer-motion";
 import { PiArrowLeft, PiArrowRight, PiStarFill } from "react-icons/pi";
 import SectionHeading from "../SectionHeading";
 import { container } from "./shared";
+import { reviews } from "../../data/reviews";
 
-const reviews = [
-  {
-    name: "Lora Smithiy",
-    role: "Zoom Tourist",
-    img: "/images/mountain-testimonial-avatar-3.png",
-    text: "An amazing journey filled with breathtaking sights and cultural experiences. Every detail was taken care of, making trip feel effortless.",
-  },
-  {
-    name: "Stephen Robert",
-    role: "Heritage Hunter",
-    img: "/images/mountain-testimonial-avatar-2.png",
-    text: "An amazing journey filled with breathtaking sights and cultural experiences. Every detail was taken care of, making trip feel effortless.",
-  },
-  {
-    name: "Jhone Function",
-    role: "Super Score",
-    img: "/images/mountain-testimonial-avatar-1.png",
-    text: "Every detail was taken care of, making trip feel effortless. An amazing journey filled with breathtaking sights and cultural experiences.",
-  },
-];
 
 // Gold filigree frame corners: top-left, top-right, bottom-left, bottom-right.
 const frame = [
@@ -76,10 +57,14 @@ export default function BanquetTestimonials() {
           <div
             className="mx-auto mt-[60px] flex justify-center gap-1 text-[32px] text-[#4c9a42]"
             role="img"
-            aria-label="Rated 5 out of 5"
+            aria-label={`Rated ${reviews[index].rating} out of 5`}
           >
             {Array.from({ length: 5 }).map((_, i) => (
-              <PiStarFill key={i} aria-hidden />
+              <PiStarFill
+                key={i}
+                aria-hidden
+                className={`transition-colors duration-500 ${i < reviews[index].rating ? "" : "text-black/15"}`}
+              />
             ))}
           </div>
 
