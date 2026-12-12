@@ -9,6 +9,8 @@ import { createStaffAuth, hashPassword } from "../src/modules/auth/service.ts";
 import { createStaffMfa, totpCode } from "../src/modules/auth/totp.ts";
 import { createRoomCalendar } from "../src/modules/booking/calendar.ts";
 import { createRoomBooking } from "../src/modules/booking/repository.ts";
+import { createConfirmationOutbox } from "../src/modules/notifications/outbox.ts";
+import { deliverPendingConfirmations } from "../src/modules/notifications/roomConfirmation.ts";
 import { createCatalogue } from "../src/modules/rooms/catalogue.ts";
 
 const database = process.env.TEST_DATABASE_URL;
@@ -33,7 +35,7 @@ test("catalogue, migrations, MFA replay protection and staff dashboard work on P
   }, { store: booking, origin });
   try {
     await control.query(`CREATE SCHEMA ${schema}`);
-    for (const file of ["0001_catalogue.sql", "0002_staff_auth.sql", "0003_staff_mfa.sql", "0004_room_booking.sql", "0005_staff_room_confirmation.sql"]) {
+    for (const file of ["0001_catalogue.sql", "0002_staff_auth.sql", "0003_staff_mfa.sql", "0004_room_booking.sql", "0005_staff_room_confirmation.sql", "0006_room_confirmation_email.sql"]) {
       const sql = await readFile(new URL(`../src/db/migrations/${file}`, import.meta.url), "utf8");
       await db.query(sql);
     }
@@ -147,6 +149,18 @@ test("catalogue, migrations, MFA replay protection and staff dashboard work on P
     assert.equal(saved.statusCode, 200);
     assert.equal(saved.json().status, "confirmed");
     assert.deepEqual((await confirm(held.json().reference)).json(), saved.json());
+    const { rows: queuedEmails } = await db.query("SELECT reference, status FROM room_confirmation_emails");
+    assert.deepEqual(queuedEmails, [{ reference: held.json().reference, status: "queued" }]);
+    const deliveries: string[] = [];
+    const outbox = createConfirmationOutbox(db);
+    const send = async (job: { recipient: string }) => {
+      deliveries.push(job.recipient);
+      return { accepted: true as const, providerId: "fixture-provider-id" };
+    };
+    await Promise.all([deliverPendingConfirmations(outbox, send), deliverPendingConfirmations(outbox, send)]);
+    assert.deepEqual(deliveries, ["guest@example.test"]);
+    const { rows: sentEmails } = await db.query("SELECT status, provider_id FROM room_confirmation_emails");
+    assert.deepEqual(sentEmails, [{ status: "sent", provider_id: "fixture-provider-id" }]);
     const resolved = (await freshHold()).json();
     assert.equal(resolved.status, "confirmed");
     assert.equal(resolved.amountPaid.amount, 0);

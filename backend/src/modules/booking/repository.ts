@@ -153,6 +153,7 @@ export function createRoomBooking(db: Pool, holdMinutes: number) {
           RETURNING confirmed_at
         `, [reference, staffId]);
         if (!confirmed[0]) throw new BookingError(409, "Room hold has expired");
+        await client.query("INSERT INTO room_confirmation_emails (reference) VALUES ($1)", [reference]);
 
         await client.query("COMMIT");
         return { reference, status: "confirmed" as const, confirmedAt: confirmed[0].confirmed_at.toISOString() };

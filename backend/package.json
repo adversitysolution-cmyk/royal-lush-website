@@ -7,6 +7,7 @@
   },
   "scripts": {
     "start": "node src/server.ts",
+    "email:room-confirmations": "node src/booking-email-worker.ts",
     "check": "tsc --noEmit",
     "test": "node --test test/*.test.ts"
   },
