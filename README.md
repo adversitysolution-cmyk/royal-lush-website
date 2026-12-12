@@ -1,16 +1,24 @@
-# React + Vite
+# The Royal Lush — website & booking platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Monorepo for theroyallush.com: the public website, the booking backend and the API contract between them.
 
-Currently, two official plugins are available:
+| Folder | What it is | Status |
+|---|---|---|
+| [`frontend/`](frontend/) | React 19 + Vite + Tailwind website | Live on Vercel |
+| [`backend/`](backend/) | Node.js + TypeScript API (rooms, pool, banquets, payments, admin) | Planned |
+| [`api/`](api/) | OpenAPI 3.1 contract shared by frontend and backend | Draft v0.1 |
+| [`docs/`](docs/) | Architecture plan and decisions | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Frontend
 
-## React Compiler
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Vercel builds `frontend/` using the root [`vercel.json`](vercel.json); every push to `main` deploys to production.
 
-## Expanding the Oxlint configuration
+## Backend
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Not built yet. Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — section 11 lists the business questions that must be answered from the WordPress admin before Phase 2.

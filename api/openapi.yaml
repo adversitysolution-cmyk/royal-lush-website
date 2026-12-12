@@ -1,0 +1,850 @@
+openapi: 3.1.0
+info:
+  title: The Royal Lush Booking API
+  version: 0.1.0
+  summary: Rooms, swimming pool and banquet bookings for The Royal Lush, Patratu.
+  description: |
+    Contract-first definition of the backend described in `docs/ARCHITECTURE.md`.
+    The backend implements this file and is contract-tested against it; the frontend
+    uses a client generated from it.
+
+    Conventions
+    - Money is an integer number of **paise** (`amount`) plus a display string (`formatted`).
+    - Stay and visit dates are `YYYY-MM-DD` in the property timezone (Asia/Kolkata).
+    - Errors use RFC 9457 problem details (`application/problem+json`).
+    - `Idempotency-Key` is required on every POST that creates bookings, payments or refunds.
+servers:
+  - url: https://api.theroyallush.com/api/v1
+    description: Production (planned)
+  - url: http://localhost:4000/api/v1
+    description: Local development
+tags:
+  - name: Catalogue
+  - name: Availability
+  - name: Bookings
+  - name: Payments
+  - name: Pool
+  - name: Events
+  - name: Contact
+  - name: Auth
+  - name: Admin
+
+paths:
+  /rooms:
+    get:
+      tags: [Catalogue]
+      operationId: listRoomTypes
+      summary: List room types with starting prices
+      responses:
+        "200":
+          description: Room types
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/RoomType" }
+  /rooms/{slug}:
+    get:
+      tags: [Catalogue]
+      operationId: getRoomType
+      summary: Room type detail (gallery, amenities, policies)
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string, example: deluxe-room }
+      responses:
+        "200":
+          description: Room type
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoomTypeDetail" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /availability:
+    get:
+      tags: [Availability]
+      operationId: searchAvailability
+      summary: Room types available for a stay, with nightly prices
+      parameters:
+        - { name: checkIn, in: query, required: true, schema: { type: string, format: date } }
+        - { name: checkOut, in: query, required: true, schema: { type: string, format: date } }
+        - { name: adults, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 30 } }
+        - { name: children, in: query, schema: { type: integer, minimum: 0, maximum: 20, default: 0 } }
+        - name: roomType
+          in: query
+          description: Limit the search to one room type slug.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Availability per room type
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checkIn, checkOut, nights, results]
+                properties:
+                  checkIn: { type: string, format: date }
+                  checkOut: { type: string, format: date }
+                  nights: { type: integer }
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/AvailabilityResult" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /quotes:
+    post:
+      tags: [Availability]
+      operationId: createQuote
+      summary: Server-calculated price for a stay, pool visit or event
+      description: The only place prices are calculated. Quotes are valid for 15 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuoteRequest" }
+      responses:
+        "200":
+          description: Quote
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quote" }
+        "409": { $ref: "#/components/responses/Unavailable" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /bookings:
+    post:
+      tags: [Bookings]
+      operationId: createBooking
+      summary: Create a booking hold from a quote
+      description: |
+        Re-validates availability and recalculates the price, then reserves inventory
+        for 15 minutes (status `hold`). Payment confirms it.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BookingCreate" }
+      responses:
+        "201":
+          description: Hold created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+        "409": { $ref: "#/components/responses/Unavailable" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /bookings/{reference}:
+    get:
+      tags: [Bookings]
+      operationId: getBooking
+      summary: View a booking (guest access via the token emailed to them)
+      parameters:
+        - $ref: "#/components/parameters/BookingReference"
+        - name: token
+          in: query
+          required: true
+          description: Signed access token from the confirmation email.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Booking
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /bookings/{reference}/cancel:
+    post:
+      tags: [Bookings]
+      operationId: cancelBooking
+      summary: Guest cancellation, refunded according to the booking's policy
+      parameters:
+        - $ref: "#/components/parameters/BookingReference"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Cancelled; refund (if any) initiated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+        "409":
+          description: Booking can no longer be cancelled online
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /payments/orders:
+    post:
+      tags: [Payments]
+      operationId: createPaymentOrder
+      summary: Start a Razorpay payment for the amount currently due on a booking
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bookingReference]
+              properties:
+                bookingReference: { type: string }
+                purpose:
+                  type: string
+                  enum: [full, deposit, balance]
+                  default: full
+      responses:
+        "201":
+          description: Razorpay order to open Checkout with
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentOrder" }
+        "409":
+          description: Hold expired or nothing due
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /payments/webhook:
+    post:
+      tags: [Payments]
+      operationId: razorpayWebhook
+      summary: Razorpay webhook receiver (payment.captured, payment.failed, refund.processed…)
+      description: |
+        The raw body is verified with HMAC-SHA256 using the webhook secret against the
+        `X-Razorpay-Signature` header before any processing. Events are de-duplicated by event id.
+      security: []
+      parameters:
+        - name: X-Razorpay-Signature
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200": { description: Accepted }
+        "400": { description: Invalid signature }
+
+  /pool/products:
+    get:
+      tags: [Pool]
+      operationId: listPoolProducts
+      summary: Day passes and pool party packages
+      responses:
+        "200":
+          description: Pool products
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/PoolProduct" }
+  /pool/availability:
+    get:
+      tags: [Pool]
+      operationId: poolAvailability
+      summary: Remaining pool capacity for a date (and session, if sessions are used)
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: guests, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: Capacity
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, sessions]
+                properties:
+                  date: { type: string, format: date }
+                  partyBooked: { type: boolean, description: A pool party has reserved the pool for this date. }
+                  sessions:
+                    type: array
+                    items:
+                      type: object
+                      required: [remaining]
+                      properties:
+                        sessionId: { type: [string, "null"] }
+                        name: { type: [string, "null"] }
+                        remaining: { type: integer }
+
+  /events/packages:
+    get:
+      tags: [Events]
+      operationId: listEventPackages
+      summary: Banquet and wedding packages
+      responses:
+        "200":
+          description: Packages
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/EventPackage" }
+  /events/enquiries:
+    post:
+      tags: [Events]
+      operationId: createEventEnquiry
+      summary: Banquet availability check / enquiry
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventEnquiryCreate" }
+      responses:
+        "201":
+          description: Enquiry received
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, datesAvailable]
+                properties:
+                  id: { type: string }
+                  datesAvailable: { type: boolean }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /contact:
+    post:
+      tags: [Contact]
+      operationId: sendContactMessage
+      summary: Contact form message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactMessage" }
+      responses:
+        "202": { description: Received }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: staffLogin
+      summary: Staff sign-in (sets an HTTP-only session cookie)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                otp: { type: string, description: TOTP code when 2FA is enabled }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StaffUser" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: staffLogout
+      security:
+        - staffSession: []
+      responses:
+        "204": { description: Signed out }
+  /auth/me:
+    get:
+      tags: [Auth]
+      operationId: currentStaff
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: Current staff user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StaffUser" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /admin/bookings:
+    get:
+      tags: [Admin]
+      operationId: adminListBookings
+      security:
+        - staffSession: []
+      summary: Booking list with filters (reception, manager)
+      parameters:
+        - { name: domain, in: query, schema: { type: string, enum: [room, pool, event] } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/BookingStatus" } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: q, in: query, description: Reference, guest name, email or phone, schema: { type: string } }
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of bookings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Booking" }
+                  nextCursor: { type: [string, "null"] }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Admin]
+      operationId: adminCreateBooking
+      security:
+        - staffSession: []
+      summary: Manual booking (phone / walk-in), optionally with a price override
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/BookingCreate"
+                - type: object
+                  properties:
+                    priceOverride:
+                      $ref: "#/components/schemas/Money"
+                    overrideReason: { type: string }
+                    markAsPaid: { type: boolean, default: false }
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Unavailable" }
+  /admin/calendar:
+    get:
+      tags: [Admin]
+      operationId: adminCalendar
+      security:
+        - staffSession: []
+      summary: Occupancy grid of room units, pool capacity and events for a date range
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Calendar entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rooms:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        unitCode: { type: string }
+                        roomType: { type: string }
+                        entries:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              from: { type: string, format: date }
+                              to: { type: string, format: date }
+                              kind: { type: string, enum: [booking, hold, blocked, event] }
+                              reference: { type: [string, "null"] }
+  /admin/blocked-dates:
+    post:
+      tags: [Admin]
+      operationId: adminBlockDates
+      security:
+        - staffSession: []
+      summary: Close a room unit, a room type or the pool for a date range
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from, to, reason]
+              properties:
+                roomUnitId: { type: string }
+                roomTypeSlug: { type: string }
+                pool: { type: boolean }
+                from: { type: string, format: date }
+                to: { type: string, format: date }
+                reason: { type: string }
+      responses:
+        "201": { description: Blocked }
+        "409": { $ref: "#/components/responses/Unavailable" }
+
+components:
+  securitySchemes:
+    staffSession:
+      type: apiKey
+      in: cookie
+      name: rl_session
+      description: HTTP-only session cookie set by `POST /auth/login`. Required for /admin routes.
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique per user action (UUID v4). Retries with the same key return the original result.
+      schema: { type: string, format: uuid }
+    BookingReference:
+      name: reference
+      in: path
+      required: true
+      schema: { type: string, pattern: "^RL-[A-Z0-9]{6}$", example: RL-7K3Q9X }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+
+  responses:
+    NotFound:
+      description: Not found
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unauthorized:
+      description: Not signed in
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Forbidden:
+      description: Signed in but not allowed
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unavailable:
+      description: The requested dates, rooms or capacity are no longer available
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    ValidationError:
+      description: Invalid input; `errors` lists field-level problems
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency, formatted]
+      properties:
+        amount: { type: integer, description: Amount in paise, example: 350000 }
+        currency: { type: string, const: INR }
+        formatted: { type: string, example: "₹3,500" }
+
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri-reference, example: /problems/unavailable }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string, example: checkOut }
+              message: { type: string, example: Check-out must be after check-in. }
+
+    Image:
+      type: object
+      required: [url, alt]
+      properties:
+        url: { type: string, format: uri }
+        alt: { type: string }
+
+    RoomType:
+      type: object
+      required: [slug, name, maxAdults, maxChildren, fromPrice, coverImage]
+      properties:
+        slug: { type: string, example: deluxe-room }
+        name: { type: string, example: Deluxe Room }
+        bedType: { type: string, example: King Size }
+        maxAdults: { type: integer }
+        maxChildren: { type: integer }
+        fromPrice: { $ref: "#/components/schemas/Money" }
+        tagline: { type: string }
+        coverImage: { $ref: "#/components/schemas/Image" }
+
+    RoomTypeDetail:
+      allOf:
+        - $ref: "#/components/schemas/RoomType"
+        - type: object
+          properties:
+            description: { type: string }
+            gallery:
+              type: array
+              items: { $ref: "#/components/schemas/Image" }
+            amenities:
+              type: array
+              items: { type: string }
+            included:
+              type: array
+              items: { type: string }
+            policies:
+              type: object
+              properties:
+                checkInTime: { type: string, example: "12:00" }
+                checkOutTime: { type: string, example: "11:00" }
+                cancellation: { type: string }
+
+    AvailabilityResult:
+      type: object
+      required: [roomType, unitsAvailable, nightlyPrices, total]
+      properties:
+        roomType: { $ref: "#/components/schemas/RoomType" }
+        unitsAvailable: { type: integer }
+        nightlyPrices:
+          type: array
+          items:
+            type: object
+            required: [date, price]
+            properties:
+              date: { type: string, format: date }
+              price: { $ref: "#/components/schemas/Money" }
+        total: { $ref: "#/components/schemas/Money" }
+        restrictions:
+          type: array
+          description: Reasons this room type can't be booked for the request (e.g. minimum stay).
+          items: { type: string }
+
+    QuoteRequest:
+      oneOf:
+        - type: object
+          title: Room stay
+          required: [domain, checkIn, checkOut, rooms]
+          properties:
+            domain: { const: room }
+            checkIn: { type: string, format: date }
+            checkOut: { type: string, format: date }
+            couponCode: { type: string }
+            rooms:
+              type: array
+              minItems: 1
+              items:
+                type: object
+                required: [roomType, adults]
+                properties:
+                  roomType: { type: string }
+                  ratePlan: { type: string }
+                  adults: { type: integer, minimum: 1 }
+                  children: { type: integer, minimum: 0, default: 0 }
+        - type: object
+          title: Pool visit
+          required: [domain, date, product, adults]
+          properties:
+            domain: { const: pool }
+            date: { type: string, format: date }
+            product: { type: string, example: daily-swimming }
+            sessionId: { type: string }
+            adults: { type: integer, minimum: 0 }
+            children: { type: integer, minimum: 0, default: 0 }
+        - type: object
+          title: Event
+          required: [domain, package, startDate, days, guests]
+          properties:
+            domain: { const: event }
+            package: { type: string, example: wedding-venue-package }
+            startDate: { type: string, format: date }
+            days: { type: integer, minimum: 1, maximum: 3 }
+            guests: { type: integer, minimum: 1 }
+      discriminator:
+        propertyName: domain
+
+    Quote:
+      type: object
+      required: [id, expiresAt, lines, subtotal, taxes, total, dueNow]
+      properties:
+        id: { type: string }
+        expiresAt: { type: string, format: date-time }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [label, amount]
+            properties:
+              label: { type: string, example: "Deluxe Room × 2 nights" }
+              amount: { $ref: "#/components/schemas/Money" }
+        subtotal: { $ref: "#/components/schemas/Money" }
+        discount: { $ref: "#/components/schemas/Money" }
+        taxes:
+          type: array
+          items:
+            type: object
+            required: [label, amount]
+            properties:
+              label: { type: string, example: GST }
+              amount: { $ref: "#/components/schemas/Money" }
+        total: { $ref: "#/components/schemas/Money" }
+        dueNow:
+          description: Deposit or full amount payable now.
+          $ref: "#/components/schemas/Money"
+        cancellationPolicy: { type: string }
+
+    Guest:
+      type: object
+      required: [name, email, phone]
+      properties:
+        name: { type: string, maxLength: 120 }
+        email: { type: string, format: email }
+        phone: { type: string, description: E.164, example: "+919153989089" }
+        country: { type: string, default: IN }
+        whatsappOptIn: { type: boolean, default: false }
+
+    BookingCreate:
+      type: object
+      required: [quoteId, guest]
+      properties:
+        quoteId: { type: string }
+        guest: { $ref: "#/components/schemas/Guest" }
+        specialRequests: { type: string, maxLength: 1000 }
+        captchaToken: { type: string }
+
+    BookingStatus:
+      type: string
+      enum: [hold, pending_approval, confirmed, checked_in, checked_out, cancelled, expired, no_show]
+
+    Booking:
+      type: object
+      required: [reference, domain, status, guest, total, amountPaid, amountDue, createdAt]
+      properties:
+        reference: { type: string, example: RL-7K3Q9X }
+        domain: { type: string, enum: [room, pool, event] }
+        status: { $ref: "#/components/schemas/BookingStatus" }
+        holdExpiresAt: { type: [string, "null"], format: date-time }
+        guest: { $ref: "#/components/schemas/Guest" }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              from: { type: string, format: date }
+              to: { type: string, format: date }
+              unitCode: { type: [string, "null"] }
+              amount: { $ref: "#/components/schemas/Money" }
+        total: { $ref: "#/components/schemas/Money" }
+        amountPaid: { $ref: "#/components/schemas/Money" }
+        amountDue: { $ref: "#/components/schemas/Money" }
+        createdAt: { type: string, format: date-time }
+
+    PaymentOrder:
+      type: object
+      required: [provider, orderId, keyId, amount]
+      properties:
+        provider: { type: string, const: razorpay }
+        orderId: { type: string, example: order_Nx9f... }
+        keyId: { type: string, description: Public Razorpay key id for Checkout }
+        amount: { $ref: "#/components/schemas/Money" }
+        prefill:
+          type: object
+          properties:
+            name: { type: string }
+            email: { type: string }
+            contact: { type: string }
+
+    PoolProduct:
+      type: object
+      required: [slug, kind, name]
+      properties:
+        slug: { type: string, example: daily-swimming }
+        kind: { type: string, enum: [day_pass, party] }
+        name: { type: string }
+        adultPrice: { $ref: "#/components/schemas/Money" }
+        childPrice: { $ref: "#/components/schemas/Money" }
+        flatPrice: { $ref: "#/components/schemas/Money" }
+        childMaxAge: { type: integer, example: 10 }
+        capacity: { type: integer, example: 50 }
+
+    EventPackage:
+      type: object
+      required: [slug, name, pricePerDay, depositPercent]
+      properties:
+        slug: { type: string, example: wedding-venue-package }
+        name: { type: string, example: Wedding Venue Package (1-3 Days) }
+        pricePerDay: { $ref: "#/components/schemas/Money" }
+        multiDayPricePerDay: { $ref: "#/components/schemas/Money" }
+        minDays: { type: integer }
+        maxDays: { type: integer }
+        depositPercent: { type: integer, example: 25 }
+        inclusions:
+          type: array
+          items: { type: string }
+
+    EventEnquiryCreate:
+      type: object
+      required: [startDate, endDate, guest]
+      properties:
+        package: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        guests: { type: integer, minimum: 1 }
+        eventType: { type: string, enum: [wedding, reception, corporate, birthday, other] }
+        message: { type: string, maxLength: 2000 }
+        guest: { $ref: "#/components/schemas/Guest" }
+        captchaToken: { type: string }
+
+    ContactMessage:
+      type: object
+      required: [name, email, message]
+      properties:
+        name: { type: string, maxLength: 120 }
+        email: { type: string, format: email }
+        phone: { type: string }
+        subject: { type: string, maxLength: 200 }
+        message: { type: string, maxLength: 4000 }
+        captchaToken: { type: string }
+
+    StaffUser:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [owner, manager, reception, accounts, content_editor] }
+
