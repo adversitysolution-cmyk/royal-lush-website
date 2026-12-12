@@ -14,6 +14,7 @@ import {
   PiEnvelopeSimple,
 } from "react-icons/pi";
 import { HiArrowUpRight } from "react-icons/hi2";
+import { RollText, SwapIcon } from "../ui/ButtonParts";
 
 const attrIcons = {
   adults: PiUserCircle,
@@ -120,9 +121,9 @@ function ReservationForm({ room }) {
         )}
         <button
           type="submit"
-          className="h-14 w-full rounded-full bg-brand-dark px-[22px] text-lg text-white transition-colors hover:bg-brand-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark"
+          className="btn-cta h-14 w-full rounded-full bg-brand-dark px-[22px] text-lg text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark"
         >
-          Check Availability
+          <RollText>Check Availability</RollText>
         </button>
       </div>
     </form>
@@ -181,11 +182,11 @@ function ContactForm({ room }) {
         </div>
         <button
           type="submit"
-          className="group mb-[26px] mt-2 inline-flex h-14 w-fit items-center gap-3 rounded-full bg-brand-dark pl-8 pr-2 text-lg font-medium uppercase text-white transition-colors hover:bg-brand-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark"
+          className="btn-cta group mb-[26px] mt-2 inline-flex h-14 w-fit items-center gap-3 rounded-full bg-brand-dark pl-8 pr-2 text-lg font-medium uppercase text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark"
         >
-          Send Message Now
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-dark transition-transform duration-200 group-hover:rotate-45">
-            <HiArrowUpRight aria-hidden />
+          <RollText>Send Message Now</RollText>
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-dark">
+            <SwapIcon icon={HiArrowUpRight} diagonal />
           </span>
         </button>
       </div>

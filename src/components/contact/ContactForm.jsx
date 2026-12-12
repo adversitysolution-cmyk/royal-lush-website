@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { PiUserCircle, PiEnvelopeOpen, PiPhoneCall, PiNewspaper, PiArrowUpRight } from "react-icons/pi";
+import { RollText, SwapIcon } from "../ui/ButtonParts";
 
 const empty = { name: "", email: "", phone: "", subject: "", message: "" };
 
@@ -133,14 +134,14 @@ export default function ContactForm() {
           <div className="mt-10 flex flex-col items-center lg:mt-[45px]">
             <button
               type="submit"
-              className="group relative inline-flex h-14 items-center rounded-full border border-brand-border bg-brand-dark pl-[33px] pr-[70px] text-lg font-medium uppercase text-white transition-colors hover:bg-black"
+              className="btn-cta group relative inline-flex h-14 items-center rounded-full border border-brand-border bg-brand-dark pl-[33px] pr-[70px] text-lg font-medium uppercase text-white"
             >
-              Send Your Message
+              <RollText>Send Your Message</RollText>
               <span
                 aria-hidden
-                className="absolute right-[7px] top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-xl text-brand-dark transition-transform duration-200 group-hover:rotate-45"
+                className="absolute right-[7px] top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-xl text-brand-dark"
               >
-                <PiArrowUpRight />
+                <SwapIcon icon={PiArrowUpRight} diagonal />
               </span>
             </button>
             <p role="status" className="mt-4 text-center text-base text-brand-heading empty:mt-0">

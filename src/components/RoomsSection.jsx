@@ -8,6 +8,7 @@ import { PiBed } from "react-icons/pi";
 import "swiper/css";
 import { rooms } from "../data/rooms";
 import SectionHeading from "./SectionHeading";
+import { SwapIcon } from "./ui/ButtonParts";
 
 const order = ["dormitory-room", "suite-room", "deluxe-room"];
 const homeRooms = order.map((slug) => rooms.find((r) => r.slug === slug)).filter(Boolean);
@@ -16,7 +17,7 @@ export function RoomCard({ room }) {
   const [liked, setLiked] = useState(false);
   const href = `/accommodation/${room.slug}`;
   return (
-    <article data-reveal className="group flex h-full flex-col rounded-3xl border border-brand-border bg-white p-6">
+    <article data-reveal className="card-hover group flex h-full flex-col rounded-3xl border border-brand-border bg-white p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-5 text-base text-brand-text">
@@ -65,9 +66,9 @@ export function RoomCard({ room }) {
         </p>
         <Link
           to={href}
-          className="mt-3 inline-flex items-center gap-1.5 text-base font-medium uppercase text-brand-heading transition-colors hover:text-brand-dark"
+          className="link-arrow mt-3 inline-flex w-fit items-center gap-1.5 text-base font-medium uppercase text-brand-heading hover:text-brand-copper-text"
         >
-          Explore now <HiChevronRight aria-hidden className="text-sm" />
+          Explore now <SwapIcon icon={HiChevronRight} className="text-sm" />
           <span className="sr-only">: {room.name}</span>
         </Link>
       </div>
@@ -95,7 +96,7 @@ export default function RoomsSection() {
           slidesPerView={1}
           keyboard={{ enabled: true, onlyInViewport: true }}
           breakpoints={{ 576: { slidesPerView: 2 }, 1200: { slidesPerView: 3 } }}
-          className="mt-14"
+          className="!-mb-10 mt-11 !px-1 !pb-10 !pt-3"
         >
           {[...homeRooms, ...homeRooms].map((room, i) => (
             <SwiperSlide key={`${room.slug}-${i}`} className="!h-auto">

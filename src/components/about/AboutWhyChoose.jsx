@@ -25,7 +25,7 @@ export default function AboutWhyChoose() {
             <article
               data-reveal
               key={p.title}
-              className="flex gap-[25px] rounded-2xl border border-[rgba(54,38,24,0.15)] px-6 py-7 sm:px-[30px] sm:pb-9 sm:pt-[34px]"
+              className="card-hover flex gap-[25px] rounded-2xl border border-[rgba(54,38,24,0.15)] bg-[#f3f1ef] hover:border-[rgba(54,38,24,0.3)] hover:bg-white px-6 py-7 sm:px-[30px] sm:pb-9 sm:pt-[34px]"
             >
               <img src={p.icon} alt="" aria-hidden loading="lazy" className="h-12 w-12 shrink-0" />
               <div>

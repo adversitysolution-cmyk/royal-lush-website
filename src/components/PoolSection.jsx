@@ -26,7 +26,7 @@ const pools = [
 function PoolCard({ p }) {
   const [liked, setLiked] = useState(false);
   return (
-    <article data-reveal className="group border border-brand-border bg-white p-2">
+    <article data-reveal className="card-hover group border border-brand-border bg-white p-2">
       <div className="px-4 pb-5 pt-[19px] sm:px-[17px]">
         <div className="flex items-center justify-between gap-4">
           <h3 className="font-heading text-2xl leading-9 text-brand-heading">
@@ -89,6 +89,7 @@ export default function PoolSection() {
           slidesPerView={1}
           keyboard={{ enabled: true, onlyInViewport: true }}
           breakpoints={{ 768: { slidesPerView: 2 } }}
+          className="!-mb-10 !-mt-3 !px-1 !pb-10 !pt-3"
         >
           {[...pools, ...pools].map((p, i) => (
             <SwiperSlide key={`${p.title}-${i}`}>

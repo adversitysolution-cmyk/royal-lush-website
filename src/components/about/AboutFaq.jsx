@@ -41,7 +41,7 @@ function FaqItem({ item, index, isOpen, onToggle, baseId, reduceMotion }) {
           aria-expanded={isOpen}
           aria-controls={panelId}
           onClick={onToggle}
-          className="flex w-full items-center justify-between gap-4 rounded-xl py-[19px] pl-4 pr-4 text-left font-heading text-xl leading-[1.25] text-brand-heading sm:pl-[25px] sm:pr-5 sm:text-[32px] sm:leading-[38.4px]"
+          className="flex w-full items-center justify-between gap-4 rounded-xl py-[19px] pl-4 pr-4 text-left font-heading transition-colors hover:bg-black/[0.03] text-xl leading-[1.25] text-brand-heading sm:pl-[25px] sm:pr-5 sm:text-[32px] sm:leading-[38.4px]"
         >
           <span className="flex gap-2.5 sm:gap-3">
             <span className="shrink-0">{String(index + 1).padStart(2, "0")}</span>

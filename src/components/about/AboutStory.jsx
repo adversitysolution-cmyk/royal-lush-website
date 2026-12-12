@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { HiArrowUpRight } from "react-icons/hi2";
+import { RollText, SwapIcon } from "../ui/ButtonParts";
 
 function MarqueeItem() {
   return (
@@ -99,12 +100,13 @@ export default function AboutStory() {
         </p>
         <Link
           to="/accommodations/rooms-suites"
-          className="group mt-8 inline-flex h-20 items-center gap-[30px] rounded-full border border-[#362618] bg-white pl-3 pr-[31px] text-lg font-medium leading-[18px] text-[#3d3729] transition-colors hover:bg-brand-cream wide:mt-[15px]"
+          style={{ "--expand-fill": "#041c00", "--expand-size": "56px", "--expand-inset": "11px", "--expand-text": "#fff" }}
+          className="btn-expand group mt-8 inline-flex h-20 items-center gap-[30px] rounded-full border border-[#362618] bg-white pl-3 pr-[31px] text-lg font-medium leading-[18px] text-[#3d3729] wide:mt-[15px]"
         >
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-dark text-xl text-white">
-            <HiArrowUpRight aria-hidden className="transition-transform duration-200 group-hover:rotate-45" />
+            <SwapIcon icon={HiArrowUpRight} diagonal />
           </span>
-          EXPLORE MORE
+          <RollText>EXPLORE MORE</RollText>
         </Link>
       </div>
     </section>

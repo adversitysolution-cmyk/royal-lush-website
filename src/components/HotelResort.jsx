@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { HiChevronRight } from "react-icons/hi2";
 import { PiBed, PiCoffee, PiUmbrellaLight } from "react-icons/pi";
 import { RevealText } from "./SectionHeading";
+import { RollText, SwapIcon } from "./ui/ButtonParts";
 
 export default function HotelResort() {
   return (
@@ -53,9 +54,9 @@ export default function HotelResort() {
           </p>
           <Link
             to="/accommodations/rooms-suites"
-            className="-my-2 mt-7 inline-flex items-center gap-1.5 py-2 text-lg font-medium leading-none text-brand-heading hover:underline"
+            className="link-arrow hover:text-brand-copper-text focus-visible:text-brand-copper-text -my-2 mt-7 inline-flex items-center gap-1.5 py-2 text-lg font-medium leading-none text-brand-heading"
           >
-            EXPLORE MORE <HiChevronRight className="text-xs" aria-hidden />
+            EXPLORE MORE <SwapIcon icon={HiChevronRight} className="text-xs" />
           </Link>
         </div>
 
@@ -68,12 +69,12 @@ export default function HotelResort() {
           </p>
           <Link
             to="/about"
-            className="group mt-11 inline-flex h-14 items-center gap-4 rounded-full bg-brand-dark pl-2 pr-[30px] text-lg font-medium text-white transition-colors hover:bg-brand-heading"
+            className="btn-expand group mt-11 inline-flex h-14 items-center gap-4 rounded-full bg-brand-dark pl-2 pr-[30px] text-lg font-medium text-white"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-dark transition-transform duration-200 group-hover:translate-x-0.5">
-              <HiChevronRight aria-hidden />
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-dark">
+              <SwapIcon icon={HiChevronRight} />
             </span>
-            DISCOVER MORE
+            <RollText>DISCOVER MORE</RollText>
           </Link>
         </div>
       </div>

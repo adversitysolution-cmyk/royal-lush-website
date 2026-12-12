@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { HiChevronRight } from "react-icons/hi2";
+import { RollText, SwapIcon } from "./ui/ButtonParts";
 
 export default function CTASection() {
   return (
@@ -37,12 +38,12 @@ export default function CTASection() {
         </p>
         <Link
           to="/accommodations/rooms-suites"
-          className="group mt-11 inline-flex h-14 items-center gap-4 rounded-full bg-brand-dark pl-2 pr-[30px] text-lg font-medium text-white transition-colors hover:bg-black"
+          className="btn-expand group mt-11 inline-flex h-14 items-center gap-4 rounded-full bg-brand-dark pl-2 pr-[30px] text-lg font-medium text-white"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-dark transition-transform duration-200 group-hover:translate-x-0.5">
-            <HiChevronRight aria-hidden />
-          </span>
-          BOOK YOUR STAY
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-dark">
+              <SwapIcon icon={HiChevronRight} />
+            </span>
+            <RollText>BOOK YOUR STAY</RollText>
         </Link>
       </div>
     </section>

@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { PiArrowUpRight } from "react-icons/pi";
 import { container, greenButton } from "./shared";
+import { RollText, SwapIcon } from "../ui/ButtonParts";
 
 /**
  * Forest-green hero with the arched venue photo overlapping into the cream band
@@ -67,8 +68,8 @@ export default function BanquetHero() {
           </motion.p>
           <motion.div {...rise(0.3)} className="mt-10 lg:mt-[60px]">
             <a href="#banquet-packages" className={`${greenButton} h-14 leading-4 tracking-[0.96px]`}>
-              Explore Banquet &amp; Wedding
-              <PiArrowUpRight aria-hidden className="text-lg" />
+              <RollText>Explore Banquet &amp; Wedding</RollText>
+              <SwapIcon icon={PiArrowUpRight} diagonal className="text-lg" />
             </a>
           </motion.div>
         </div>

@@ -10,6 +10,7 @@ import {
 } from "react-icons/pi";
 import SectionHeading from "../SectionHeading";
 import { container, greenButton } from "./shared";
+import { RollText } from "../ui/ButtonParts";
 
 const featureText = "Boutique hotels offer more than just a place to stay – they create a unique";
 
@@ -40,7 +41,7 @@ const tabs = [
           )}
         </ul>
         <Link to="/contact" className={`${greenButton} mt-12 h-[52px] leading-4`}>
-          Enquire about your event
+          <RollText>Enquire about your event</RollText>
         </Link>
       </>
     ),

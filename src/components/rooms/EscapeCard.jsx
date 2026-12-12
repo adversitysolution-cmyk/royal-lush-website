@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { HiOutlineHeart, HiHeart } from "react-icons/hi";
 import { HiOutlineUser, HiArrowUpRight } from "react-icons/hi2";
 import { PiBed } from "react-icons/pi";
+import { SwapIcon } from "../ui/ButtonParts";
 
 /**
  * "Browse Similar Escape" card (safar-room__item). Same anatomy as the home RoomCard but it also
@@ -69,9 +70,9 @@ export default function EscapeCard({ item }) {
         </p>
         <Link
           to={href}
-          className="mt-4 inline-flex w-fit items-center gap-1.5 text-base font-medium uppercase text-brand-heading transition-colors hover:text-brand-dark"
+          className="link-arrow mt-4 inline-flex w-fit items-center gap-1.5 text-base font-medium uppercase text-brand-heading hover:text-brand-copper-text"
         >
-          Explore now <HiArrowUpRight aria-hidden className="text-sm" />
+          Explore now <SwapIcon icon={HiArrowUpRight} diagonal className="text-sm" />
           <span className="sr-only">: {item.name}</span>
         </Link>
       </div>

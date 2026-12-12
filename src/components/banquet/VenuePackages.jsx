@@ -16,7 +16,7 @@ const packages = [
 function PackageCard({ pkg }) {
   const [saved, setSaved] = useState(false);
   return (
-    <article data-reveal className="min-w-0 border border-brand-border bg-white">
+    <article data-reveal className="card-hover group min-w-0 border border-brand-border bg-white">
       <div className="relative">
         <img
           src={pkg.img}

@@ -4,7 +4,7 @@ import RoomsPageTitle from "../components/rooms/RoomsPageTitle";
 import { getRoomBySlug, listOrder } from "../data/rooms";
 
 const btnClass =
-  "inline-flex min-h-12 items-center justify-center rounded-lg border border-[#20583f] bg-[#20583f] px-[22px] py-3 text-sm font-semibold leading-[1.4] text-white transition-colors hover:border-[#143d2c] hover:bg-[#143d2c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20583f]";
+  "btn-cta inline-flex min-h-12 items-center justify-center rounded-lg border border-[#20583f] bg-[#20583f] px-[22px] py-3 text-sm font-semibold leading-[1.4] text-white hover:border-[#362618] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20583f]";
 
 export default function RoomsListPage() {
   const reduceMotion = useReducedMotion();

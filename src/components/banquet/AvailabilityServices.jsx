@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PiCalendarStarLight, PiCaretDoubleRight, PiConfettiLight, PiBuildingsLight } from "react-icons/pi";
 import { container } from "./shared";
+import { RollText } from "../ui/ButtonParts";
 
 const services = [
   {
@@ -60,9 +61,9 @@ function AvailabilityForm() {
         </label>
         <button
           type="submit"
-          className="h-14 whitespace-nowrap bg-[#5eb253] px-3 text-[15px] font-medium uppercase tracking-[0.6px] text-brand-dark transition-colors hover:bg-[#4fa244] md:col-span-2 lg:col-span-1"
+          className="btn-cta h-14 whitespace-nowrap bg-[#5eb253] px-3 text-[15px] font-medium uppercase tracking-[0.6px] text-brand-dark hover:text-white md:col-span-2 lg:col-span-1"
         >
-          Check availability
+          <RollText>Check availability</RollText>
         </button>
       </div>
       <p className="mt-[22px] text-sm leading-[22.4px] text-[#374d3e]">
@@ -113,7 +114,7 @@ export default function AvailabilityServices() {
           </div>
 
           {services.map((s) => (
-            <article key={s.title} data-reveal className="relative bg-white p-10 lg:min-h-[424px]">
+            <article key={s.title} data-reveal className="card-hover relative bg-white p-10 lg:min-h-[424px]">
               <img
                 src="/images/banquet-service-corner.svg"
                 alt=""

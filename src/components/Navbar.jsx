@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { HiX } from "react-icons/hi";
 import { lockScroll } from "../lib/motion";
 import { HiChevronDown, HiBars3BottomRight, HiOutlineEnvelope, HiOutlinePhone } from "react-icons/hi2";
+import { RollText } from "./ui/ButtonParts";
 
 const navLinks = [
   { label: "Home", to: "/" },
@@ -61,7 +62,7 @@ export default function Navbar() {
       className={`sticky top-0 z-50 bg-white transition-shadow duration-300 ${scrolled ? "shadow-[0_8px_30px_rgba(4,28,0,0.08)]" : ""}`}
     >
       <div className="mx-auto flex h-[84px] max-w-[1392px] items-center justify-between px-4 sm:px-6 lg:h-[100px]">
-        <Link to="/" className="shrink-0" aria-label="The Royal Lush home">
+        <Link to="/" className="shrink-0 transition-opacity hover:opacity-80" aria-label="The Royal Lush home">
           <img src="/images/cropped-rls.png" alt="The Royal Lush" className="h-[64px] w-auto lg:h-[82px]" />
         </Link>
 
@@ -105,9 +106,9 @@ export default function Navbar() {
           </a>
           <Link
             to="/accommodations/rooms-suites"
-            className="hidden h-14 items-center rounded-full bg-brand-dark px-[22px] text-lg font-medium tracking-[0.96px] text-white transition-colors hover:bg-brand-heading sm:inline-flex"
+            className="btn-cta hidden h-14 items-center rounded-full bg-brand-dark px-[22px] text-lg font-medium tracking-[0.96px] text-white sm:inline-flex"
           >
-            BOOK NOW
+            <RollText>BOOK NOW</RollText>
           </Link>
           <button
             ref={menuButtonRef}

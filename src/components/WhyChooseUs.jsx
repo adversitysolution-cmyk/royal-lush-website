@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { PiArmchairLight, PiCallBellLight, PiMountainsLight, PiCampfireLight } from "react-icons/pi";
 import { HiArrowUpRight } from "react-icons/hi2";
 import SectionHeading from "./SectionHeading";
+import { SwapIcon } from "./ui/ButtonParts";
 
 const features = [
   {
@@ -43,7 +44,7 @@ function FeatureCard({ f, className = "" }) {
   return (
     <article
       data-reveal
-      className={`group relative rounded-3xl p-8 sm:p-[45px] ${dark ? "bg-brand-green text-white" : "bg-white"} ${className}`}
+      className={`card-hover group relative rounded-3xl p-8 sm:p-[45px] ${dark ? "bg-brand-green text-white" : "bg-white"} ${className}`}
     >
       <div className="flex items-start justify-between">
         <f.icon className={`text-[72px] ${dark ? "text-white" : "text-brand-dark"}`} aria-hidden />
@@ -60,12 +61,12 @@ function FeatureCard({ f, className = "" }) {
       <p className={`mt-3 text-lg leading-[30px] ${dark ? "text-white" : "text-brand-text"}`}>{f.desc}</p>
       <Link
         to="/about"
-        className={`-my-2 mt-5 inline-flex items-center gap-1.5 py-2 text-lg font-medium leading-none ${
-          dark ? "text-white" : "text-[#362618]"
-        } hover:underline`}
+        className={`link-arrow -my-2 mt-5 inline-flex items-center gap-1.5 py-2 text-lg font-medium leading-none ${
+          dark ? "text-white hover:text-[#f3c9a6] focus-visible:text-[#f3c9a6]" : "text-[#362618] hover:text-brand-copper-text focus-visible:text-brand-copper-text"
+        }`}
       >
         READ MORE
-        <HiArrowUpRight className="text-base transition-transform duration-200 group-hover:rotate-45" aria-hidden />
+        <SwapIcon icon={HiArrowUpRight} diagonal className="text-base" />
         <span className="sr-only">about {f.title}</span>
       </Link>
     </article>

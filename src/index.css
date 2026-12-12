@@ -7,6 +7,12 @@
 
   --breakpoint-wide: 82.5rem;
 
+  /* One motion rhythm for every transition-* utility */
+  --default-transition-duration: 250ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
   --color-brand-dark: #041c00;
   --color-brand-green: #123b2a;
   --color-brand-green-light: #1b5338;
@@ -16,7 +22,7 @@
   --color-brand-heading: #185936;
   --color-brand-secondary: #3f7c37;
   --color-brand-copper: #c97a4f;
-  --color-brand-copper-text: #a65b32;
+  --color-brand-copper-text: #9c5530;
   --color-brand-field: #f4f2f0;
   --color-brand-border: #eaeaea;
 }
@@ -32,6 +38,27 @@ html {
 }
 
 @layer base {
+/* Every interactive element changes state smoothly instead of snapping.
+   (Base layer: any transition-* utility on an element still wins.) */
+a,
+button,
+[role="tab"],
+summary,
+input,
+select,
+textarea {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, box-shadow,
+    opacity, translate, scale, rotate;
+  transition-duration: 250ms;
+  transition-timing-function: var(--ease-out-soft);
+}
+
+/* Press feedback on round/pill controls. */
+:where(button[class*="rounded-full"], a[class*="rounded-full"][class*="bg-"]):active {
+  scale: 0.96;
+  transition-duration: 80ms;
+}
+
 /* Anchored sections land clear of the sticky header. */
 [id] {
   scroll-margin-top: 110px;
@@ -114,3 +141,161 @@ h1, h2, h3, h4, .font-heading {
 .animate-spin-slow {
   animation: spin-slow 18s linear infinite;
 }
+
+/* ---------- Interaction components ---------- */
+@layer components {
+  /* ===== Theme buttons (ported from the live Safar theme) ===== */
+
+  /* Circle fill: a brown disc rises from below and floods the button (Safar .safar__btn). */
+  .btn-cta {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition-property: color, border-color, scale;
+    transition-duration: 300ms;
+    transition-timing-function: ease-in-out;
+  }
+  .btn-cta::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 110%;
+    width: 200%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--btn-fill, #362618);
+    translate: -50% 0;
+    transition: top 800ms var(--ease-out-soft);
+    pointer-events: none;
+  }
+  .btn-cta:hover::before,
+  .btn-cta:focus-visible::before {
+    top: -40%;
+  }
+  .btn-cta:active {
+    scale: 0.97;
+    transition-duration: 90ms;
+  }
+
+  /* Left-circle expand: the icon's circle widens behind the label (Safar icon_left_animated). */
+  .btn-expand {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition: color 400ms ease-in-out, scale 90ms;
+  }
+  .btn-expand::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: var(--expand-inset, 8px);
+    top: 50%;
+    height: var(--expand-size, 40px);
+    width: var(--expand-size, 40px);
+    translate: 0 -50%;
+    border-radius: 9999px;
+    background: var(--expand-fill, #fff);
+    transition: width 500ms var(--ease-out-soft);
+  }
+  .btn-expand:hover::before,
+  .btn-expand:focus-visible::before {
+    width: calc(100% - 2 * var(--expand-inset, 8px));
+  }
+  .btn-expand > .roll-text {
+    transition: color 400ms ease-in-out;
+  }
+  .btn-expand:hover > .roll-text,
+  .btn-expand:focus-visible > .roll-text {
+    color: var(--expand-text, var(--color-brand-dark));
+  }
+  .btn-expand:active {
+    scale: 0.97;
+  }
+
+  /* Label rolls up and a copy rolls in from below. */
+  .roll-text {
+    display: inline-grid;
+    overflow: hidden;
+    vertical-align: middle;
+  }
+  .roll-text > span {
+    grid-area: 1 / 1;
+    transition: translate 500ms var(--ease-out-soft);
+  }
+  .roll-text > span + span {
+    translate: 0 110%;
+  }
+  :is(.btn-cta, .btn-expand, .link-arrow, .group):is(:hover, :focus-visible) .roll-text > span:first-child {
+    translate: 0 -110%;
+  }
+  :is(.btn-cta, .btn-expand, .link-arrow, .group):is(:hover, :focus-visible) .roll-text > span + span {
+    translate: 0 0;
+  }
+
+  /* Icon flies out and an identical one flies in (Safar icon_animated). */
+  .swap-icon {
+    display: inline-grid;
+    overflow: hidden;
+    place-items: center;
+  }
+  .swap-icon > svg {
+    grid-area: 1 / 1;
+    transition: translate 350ms ease-in-out;
+  }
+  .swap-icon > svg + svg {
+    translate: -150% 0;
+  }
+  .swap-icon[data-arrow="diagonal"] > svg + svg {
+    translate: -120% 120%;
+  }
+  :is(.btn-cta, .btn-expand, .link-arrow, .group):is(:hover, :focus-visible) .swap-icon > svg:first-child {
+    translate: 150% 0;
+  }
+  :is(.btn-cta, .btn-expand, .link-arrow, .group):is(:hover, :focus-visible) .swap-icon[data-arrow="diagonal"] > svg:first-child {
+    translate: 120% -120%;
+  }
+  :is(.btn-cta, .btn-expand, .link-arrow, .group):is(:hover, :focus-visible) .swap-icon > svg + svg {
+    translate: 0 0;
+  }
+
+  /* Text links with a trailing arrow: underline draws in, arrow slides. */
+  .link-arrow {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-origin: content-box;
+    background-repeat: no-repeat;
+    transition: background-size 350ms var(--ease-out-soft), color 250ms var(--ease-out-soft);
+  }
+  .link-arrow:hover,
+  .link-arrow:focus-visible {
+    background-size: 100% 1px;
+  }
+  /* Clickable cards: gentle lift and shadow. */
+  .card-hover {
+    transition-property: translate, box-shadow, border-color, background-color;
+    transition-duration: 400ms;
+    transition-timing-function: var(--ease-out-soft);
+  }
+  .card-hover:hover,
+  .card-hover:focus-within {
+    translate: 0 -4px;
+    box-shadow: 0 24px 48px -28px rgb(4 28 0 / 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-cta::before,
+  .btn-expand::before,
+  .roll-text > span,
+  .swap-icon > svg,
+  .card-hover {
+    transition-duration: 0.01ms !important;
+  }
+  .card-hover:hover,
+  .card-hover:focus-within {
+    translate: none;
+  }
+}
+

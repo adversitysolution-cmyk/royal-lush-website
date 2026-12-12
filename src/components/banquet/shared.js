@@ -8,4 +8,4 @@ export const container = "mx-auto w-full max-w-[1338px] px-4 sm:px-6";
  * green and switch the label to the dark brand colour (7:1) for contrast.
  */
 export const greenButton =
-  "inline-flex items-center justify-center gap-3 bg-[#5eb253] px-[30px] text-base font-medium uppercase text-brand-dark transition-colors hover:bg-[#4fa244] focus-visible:outline-2 focus-visible:outline-offset-4";
+  "btn-cta inline-flex items-center justify-center gap-3 bg-[#5eb253] px-[30px] text-base font-medium uppercase text-brand-dark hover:text-white focus-visible:text-white focus-visible:outline-2 focus-visible:outline-offset-4";

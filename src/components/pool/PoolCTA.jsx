@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
+import { RollText } from "../ui/ButtonParts";
 
 export default function PoolCTA() {
   const reduceMotion = useReducedMotion();
@@ -31,9 +32,9 @@ export default function PoolCTA() {
         </p>
         <Link
           to="/accommodations/rooms-suites"
-          className="mt-[45px] inline-flex h-[58px] items-center rounded-full bg-brand-dark px-[30px] text-lg font-medium text-white transition-colors hover:bg-black"
+          className="btn-cta mt-[45px] inline-flex h-[58px] items-center rounded-full bg-brand-dark px-[30px] text-lg font-medium text-white"
         >
-          EXPLORE POOL
+          <RollText>EXPLORE POOL</RollText>
         </Link>
       </motion.div>
     </section>

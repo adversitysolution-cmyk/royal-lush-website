@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { HiPlay, HiX } from "react-icons/hi";
 import { HiArrowUpRight } from "react-icons/hi2";
 import { lockScroll } from "../lib/motion";
+import { RollText, SwapIcon } from "./ui/ButtonParts";
 
 const slides = [
   "/images/The-Royal-Lush-at-Sunset-1.png",
@@ -180,11 +181,11 @@ export default function Hero() {
             <div className="mt-5 flex justify-center">
               <button
                 type="submit"
-                className="group inline-flex h-14 items-center gap-3 rounded-full bg-brand-dark pl-8 pr-2 text-lg font-medium text-white transition-colors hover:bg-brand-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-heading"
+                className="btn-cta group inline-flex h-14 items-center gap-3 rounded-full bg-brand-dark pl-8 pr-2 text-lg font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-heading"
               >
-                CHECK AVAILABILITY
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-dark transition-transform duration-200 group-hover:rotate-45">
-                  <HiArrowUpRight aria-hidden />
+                <RollText>CHECK AVAILABILITY</RollText>
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-dark">
+                  <SwapIcon icon={HiArrowUpRight} diagonal />
                 </span>
               </button>
             </div>

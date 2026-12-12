@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { HiChevronRight } from "react-icons/hi2";
+import { RollText, SwapIcon } from "../ui/ButtonParts";
 
 /* x offsets (from the centre) of the faint vertical rules over the photo */
 const rules = ["-402px", "-27px", "26px", "401px"];
@@ -42,11 +43,11 @@ export default function AboutCta() {
               </p>
               <Link
                 to="/accommodations/rooms-suites"
-                className="group mt-[25px] flex h-[60px] max-w-[530px] items-center justify-between gap-4 rounded-xl bg-[rgba(54,38,24,0.06)] py-1.5 pl-5 pr-1.5 text-base font-medium uppercase tracking-[0.96px] text-[#362618] transition-colors hover:bg-[rgba(54,38,24,0.12)] sm:pl-[30px]"
+                className="group mt-[25px] flex h-[60px] max-w-[530px] items-center justify-between gap-4 rounded-xl bg-[rgba(54,38,24,0.06)] py-1.5 pl-5 pr-1.5 text-base font-medium uppercase tracking-[0.96px] text-[#362618] hover:text-white sm:pl-[30px] btn-cta"
               >
-                Book Your Stay Now
+                <RollText>Book Your Stay Now</RollText>
                 <span className="flex h-12 w-[49px] items-center justify-center rounded-lg bg-white text-lg text-brand-dark">
-                  <HiChevronRight aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />
+                  <SwapIcon icon={HiChevronRight} />
                 </span>
               </Link>
             </div>
