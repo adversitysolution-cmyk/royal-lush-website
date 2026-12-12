@@ -5,6 +5,7 @@ export type StaffRoutes = {
   auth: ReturnType<typeof createStaffAuth>;
   origin: string;
   secureCookie: boolean;
+  summarizeRoomInventory: () => Promise<{ total: number; active: number; maintenance: number }>;
   listRoomUnits: () => Promise<unknown[]>;
 };
 
@@ -30,14 +31,15 @@ export function registerStaffRoutes(app: FastifyInstance, staff: StaffRoutes) {
   let loginWindowEnds = 0;
   let activeLogins = 0;
 
-  app.post<{ Body: { email: string; password: string } }>("/api/v1/auth/login", {
+  app.post<{ Body: { email: string; password: string; otp: string } }>("/api/v1/auth/login", {
     schema: {
       body: {
         type: "object",
-        required: ["email", "password"],
+        required: ["email", "password", "otp"],
         properties: {
           email: { type: "string", maxLength: 254 },
           password: { type: "string", minLength: 1, maxLength: 256 },
+          otp: { type: "string", pattern: "^[0-9]{6}$" },
         },
       },
     },
@@ -57,8 +59,8 @@ export function registerStaffRoutes(app: FastifyInstance, staff: StaffRoutes) {
     activeLogins += 1;
     try {
       const previous = readCookie(request.headers.cookie, cookieName);
-      const result = await staff.auth.login(request.body.email, request.body.password, previous);
-      if (!result) return problem(reply, 401, "Invalid email or password");
+      const result = await staff.auth.login(request.body.email, request.body.password, request.body.otp, previous);
+      if (!result) return problem(reply, 401, "Invalid sign-in details");
       return reply.header("Set-Cookie", setCookie(result.token, SESSION_SECONDS)).send(result.user);
     } finally {
       activeLogins -= 1;
@@ -75,6 +77,13 @@ export function registerStaffRoutes(app: FastifyInstance, staff: StaffRoutes) {
     const user = await staff.auth.getUser(readCookie(request.headers.cookie, cookieName));
     if (!user) return problem(reply, 401, "Sign in required");
     return reply.send(user);
+  });
+
+  app.get("/api/v1/admin/dashboard", async (request, reply) => {
+    const user = await staff.auth.getUser(readCookie(request.headers.cookie, cookieName));
+    if (!user) return problem(reply, 401, "Sign in required");
+    const roomInventory = canViewRoomUnits(user) ? await staff.summarizeRoomInventory() : null;
+    return reply.send({ roomInventory });
   });
 
   app.get("/api/v1/admin/room-units", async (request, reply) => {

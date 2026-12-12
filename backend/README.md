@@ -2,7 +2,7 @@
 
 Node.js + TypeScript API server for The Royal Lush: rooms, swimming pool and banquet bookings, payments, notifications and the staff admin API.
 
-**Status:** Phase 2 implements the public room catalogue and the initial staff sign-in and inventory slice. Booking and payment routes, MFA, the full staff dashboard API, and deployment are pending. The complete design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract is in [`../api/openapi.yaml`](../api/openapi.yaml).
+**Status:** Phase 2 implements the public room catalogue, staff sign-in with authenticator MFA, and the staff inventory dashboard. Booking, payment, pool and event routes and their dashboard data remain pending, along with deployment. The complete design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract is in [`../api/openapi.yaml`](../api/openapi.yaml).
 
 ## Local catalogue setup
 
@@ -14,7 +14,7 @@ Node.js + TypeScript API server for The Royal Lush: rooms, swimming pool and ban
 
 ## Local staff access
 
-1. Apply `src/db/migrations/0002_staff_auth.sql` after the catalogue migration in a disposable database. Keep the migration, staff provisioning, public catalogue, and staff runtime credentials separate. The staff runtime needs SELECT on `staff_users`, SELECT/INSERT/DELETE on `staff_sessions`, and SELECT on `room_units` and `room_types`. It never needs write access to staff accounts. Use a provisioning role with the grants required to insert an account.
+1. Apply `src/db/migrations/0002_staff_auth.sql` and `src/db/migrations/0003_staff_mfa.sql` after the catalogue migration in a disposable database. Keep the migration, staff provisioning, public catalogue, and staff runtime credentials separate. The staff runtime needs SELECT on `staff_users` and column-level UPDATE on `staff_users.mfa_last_step`, SELECT/INSERT/DELETE on `staff_sessions`, and SELECT on `room_units` and `room_types`. Limit writes on `staff_users` to `mfa_last_step` for the runtime role. Use a separate provisioning role to create accounts, enroll MFA, and revoke old sessions.
 2. Create a test staff account from the `backend/` directory. Set `STAFF_PROVISION_DATABASE_URL` in your environment and, in zsh, use the hidden input prompt below. The password is passed over standard input. The script rejects duplicate accounts.
    ```zsh
    read -rs 'rl_staff_password?New staff password: '
@@ -22,10 +22,16 @@ Node.js + TypeScript API server for The Royal Lush: rooms, swimming pool and ban
    print -r -- "$rl_staff_password" | node scripts/create-staff.ts staff@example.test "Test Staff" reception
    unset rl_staff_password
    ```
-3. Set `NODE_ENV=development`, `STAFF_ORIGIN=http://localhost:5174`, and `STAFF_DATABASE_URL` on the API, then start it on port 4000. Start the admin with `npm --prefix admin run dev -- --port 5174 --strictPort` from the repo root. Use the exact configured origin in your browser. For an explicitly separate sample-data preview, use `VITE_ADMIN_DEMO=true` when starting or building admin.
-4. Verify sign-in, refresh, expiry, logout and access denied for an Accounts user requesting physical room inventory. Catalogue access uses the public API. The staff portal reads its identity and inventory through the API, and the role in the database determines access.
+3. Set `STAFF_MFA_KEY` to a 32-byte random key encoded as hex. Store it separately from the database and use the same key for the API and enrollment script. Enroll the account into a new file in a private directory outside the repo. The file contains the authenticator provisioning URI, which must be handled like a password. For enrolled accounts, rerunning the script rotates the seed and revokes previous sessions. Import the URI into the staff member's authenticator and remove the file once they confirm enrollment.
+   ```zsh
+   node scripts/enroll-staff-mfa.ts staff@example.test /absolute/private/dir/staff-mfa.txt
+   ```
+4. Set `NODE_ENV=development`, `STAFF_ORIGIN=http://localhost:5174`, and `STAFF_DATABASE_URL` on the API, then start it on port 4000. Start the admin with `npm --prefix admin run dev -- --port 5174 --strictPort` from the repo root. Use the exact configured origin in your browser. For an explicitly separate sample-data preview, use `VITE_ADMIN_DEMO=true` when starting or building admin.
+5. Verify sign-in with an authenticator code, refresh, expiry, logout and access denied for an Accounts user requesting physical room inventory. Catalogue access uses the public API. The staff portal reads its identity and inventory through the API, and the role in the database determines access.
 
-The staff slice uses salted scrypt hashes, opaque session cookies, digested session tokens at rest, four-hour session expiry, exact mutation-origin checks, and a per-process login throttle. Query responses under auth and admin use `Cache-Control: no-store`. In an HTTPS deployment put the staff UI and API behind the same origin; keep `trustProxy` off until trusted proxy settings are defined. Before enabling production staff use, verify the migrations and routes on PostgreSQL, add planned MFA and a shared throttle if running multiple API instances, and set an expiry cleanup schedule for `staff_sessions`.
+Use `TEST_DATABASE_URL` pointing to a disposable PostgreSQL database to run the migration and API integration test with `npm test`. The test uses its own temporary schema and covers concurrent reuse of one OTP, role changes, and logout.
+
+The staff slice uses encrypted TOTP seeds, database-enforced one-time code acceptance, salted scrypt hashes, opaque session cookies, digested session tokens at rest, four-hour session expiry, exact mutation-origin checks, and a per-process login throttle. Query responses under auth and admin use `Cache-Control: no-store`. In an HTTPS deployment put the staff UI and API behind the same origin; keep `trustProxy` off until trusted proxy settings are defined. Before enabling production staff use, verify the migrations and routes on PostgreSQL, validate operator-controlled MFA recovery, and schedule expiry cleanup for `staff_sessions`. Add a shared throttle for deployments that run multiple API instances.
 
 ## Stack
 

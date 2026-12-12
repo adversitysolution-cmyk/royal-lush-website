@@ -356,10 +356,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [email, password]
+              required: [email, password, otp]
               properties:
                 email: { type: string, format: email }
                 password: { type: string, format: password }
+                otp: { type: string, pattern: "^[0-9]{6}$", description: Current authenticator code }
       responses:
         "200":
           description: Signed in
@@ -397,6 +398,31 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/StaffUser" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /admin/dashboard:
+    get:
+      tags: [Admin]
+      operationId: getStaffDashboard
+      security:
+        - staffSession: []
+      summary: Return room inventory counts for staff authorized to view inventory
+      responses:
+        "200":
+          description: Dashboard summary. roomInventory is null when the role lacks inventory access.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [roomInventory]
+                properties:
+                  roomInventory:
+                    type: [object, "null"]
+                    required: [total, active, maintenance]
+                    properties:
+                      total: { type: integer, minimum: 0 }
+                      active: { type: integer, minimum: 0 }
+                      maintenance: { type: integer, minimum: 0 }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
   /admin/room-units:

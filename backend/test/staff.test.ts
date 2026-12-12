@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createStaffMfa, totpCode } from "../src/modules/auth/totp.ts";
 import { staffOriginPolicy } from "../src/modules/auth/config.ts";
 import { registerStaffRoutes } from "../src/modules/auth/routes.ts";
 import { createStaffAuth, hashPassword, type StaffAccount } from "../src/modules/auth/service.ts";
@@ -14,13 +15,17 @@ test("staff credentials issue opaque sessions that can be revoked", async () => 
     role: "reception",
     password_hash: await hashPassword(password),
     is_active: true,
+    mfa_seed: "fixture-seed",
   };
   const sessions = new Set<string>();
+  let lastStep = 0;
   const auth = createStaffAuth({
     async findAccount(email) {
       return email === account.email ? account : null;
     },
-    async createSession(digest, _staffId, previous) {
+    async createSession(digest, _staffId, previous, seed, step) {
+      if (seed !== account.mfa_seed || step <= lastStep) return false;
+      lastStep = step;
       assert.equal(digest.length, 32);
       if (previous) sessions.delete(previous.toString("hex"));
       sessions.add(digest.toString("hex"));
@@ -32,12 +37,16 @@ test("staff credentials issue opaque sessions that can be revoked", async () => 
     async deleteSession(digest) {
       sessions.delete(digest.toString("hex"));
     },
-  });
+  }, { matchStep: (_id, _seed, otp) => new Map([["111111", 1], ["222222", 2]]).get(otp) ?? null });
 
-  assert.equal(await auth.login(account.email, "wrong password"), null);
-  assert.equal(await auth.login("unknown@example.test", password), null);
+  assert.equal(await auth.login(account.email, "wrong password", "111111"), null);
+  assert.equal(await auth.login(account.email, password, "999999"), null);
+  account.mfa_seed = null;
+  assert.equal(await auth.login(account.email, password, "111111"), null);
+  account.mfa_seed = "fixture-seed";
+  assert.equal(await auth.login("unknown@example.test", password, "111111"), null);
 
-  const first = await auth.login(" Staff@example.test ", password);
+  const first = await auth.login(" Staff@example.test ", password, "111111");
   assert.ok(first);
   assert.equal(first.token.length, 43);
   assert.equal(sessions.has(first.token), false);
@@ -45,7 +54,8 @@ test("staff credentials issue opaque sessions that can be revoked", async () => 
     id: account.id, email: account.email, name: account.name, role: account.role,
   });
 
-  const second = await auth.login(account.email, password, first.token);
+  assert.equal(await auth.login(account.email, password, "111111"), null);
+  const second = await auth.login(account.email, password, "222222", first.token);
   assert.ok(second);
   assert.equal(await auth.getUser(first.token), null);
   assert.deepEqual(await auth.getUser(second.token), second.user);
@@ -68,7 +78,7 @@ test("staff origins require HTTPS except in explicit loopback development", () =
 
 type Request = {
   headers: { cookie?: string; origin?: string };
-  body?: { email: string; password: string };
+  body?: { email: string; password: string; otp: string };
 };
 type Handler = (request: Request, reply: FastifyReply) => Promise<unknown>;
 
@@ -78,6 +88,7 @@ test("staff route handlers check role, origin and cookie policy before serving i
   const origin = "https://staff.example.test";
   const token = "e".repeat(43);
   let inventoryReads = 0;
+  let summaryReads = 0;
   let sessionRevoked = false;
   registerStaffRoutes({
     get: (url: string, handler: Handler) => handlers.set(`GET ${url}`, handler),
@@ -94,6 +105,10 @@ test("staff route handlers check role, origin and cookie policy before serving i
         return null;
       },
       async logout() { sessionRevoked = true; },
+    },
+    async summarizeRoomInventory() {
+      summaryReads++;
+      return { total: 2, active: 1, maintenance: 1 };
     },
     async listRoomUnits() {
       inventoryReads++;
@@ -116,7 +131,7 @@ test("staff route handlers check role, origin and cookie policy before serving i
   const loginRoute = "POST /api/v1/auth/login";
   const unitsRoute = "GET /api/v1/admin/room-units";
   const logoutRoute = "POST /api/v1/auth/logout";
-  const body = { email: owner.email, password: "fixture" };
+  const body = { email: owner.email, password: "fixture", otp: "111111" };
 
   assert.equal((await call(loginRoute, { headers: { origin: "https://other.example.test" }, body })).status, 403);
   const login = await call(loginRoute, { headers: { origin }, body });
@@ -129,6 +144,14 @@ test("staff route handlers check role, origin and cookie policy before serving i
   const cookie = `__Host-rl-staff=${token}`;
   assert.deepEqual((await call(unitsRoute, { headers: { cookie } })).body, { data: [{ code: "D-101" }] });
   assert.equal(inventoryReads, 1);
+  const dashboard = "GET /api/v1/admin/dashboard";
+  assert.equal((await call(dashboard, { headers: {} })).status, 401);
+  assert.deepEqual((await call(dashboard, { headers: { cookie: "__Host-rl-staff=accounts-token" } })).body, { roomInventory: null });
+  assert.equal(summaryReads, 0);
+  assert.deepEqual((await call(dashboard, { headers: { cookie } })).body, {
+    roomInventory: { total: 2, active: 1, maintenance: 1 },
+  });
+  assert.equal(summaryReads, 1);
   assert.equal((await call(logoutRoute, { headers: { cookie } })).status, 403);
   assert.equal(sessionRevoked, false);
   assert.equal((await call(logoutRoute, { headers: { origin, cookie } })).status, 204);
@@ -140,4 +163,17 @@ test("staff route handlers check role, origin and cookie policy before serving i
   const throttled = await call(loginRoute, { headers: { origin }, body });
   assert.equal(throttled.status, 429);
   assert.ok(Number(throttled.headers["Retry-After"]) > 0);
+});
+
+test("authenticator codes match RFC 6238 and encrypted seeds are bound to the staff account", () => {
+  const seed = Buffer.from("12345678901234567890");
+  assert.equal(totpCode(seed, Math.floor(59 / 30), 8), "94287082");
+  assert.equal(totpCode(seed, Math.floor(1111111109 / 30), 8), "07081804");
+
+  const mfa = createStaffMfa(Buffer.alloc(32, 7));
+  const { sealed, uri } = mfa.enroll("staff-1", "staff@example.test");
+  assert.match(new URL(uri).searchParams.get("secret") ?? "", /^[A-Z2-7]{32}$/);
+  assert.equal(mfa.matchStep("staff-1", sealed, "bad"), null);
+  assert.throws(() => mfa.matchStep("another-account", sealed, "123456"));
+  assert.throws(() => mfa.matchStep("staff-1", sealed.slice(0, -2), "123456"));
 });

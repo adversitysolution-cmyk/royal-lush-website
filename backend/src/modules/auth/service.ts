@@ -1,13 +1,14 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import type { createStaffMfa } from "./totp.ts";
 
 export const STAFF_ROLES = ["owner", "manager", "reception", "accounts", "content_editor"] as const;
 export type StaffRole = typeof STAFF_ROLES[number];
 export type StaffUser = { id: string; name: string; email: string; role: StaffRole };
-export type StaffAccount = StaffUser & { password_hash: string; is_active: boolean };
+export type StaffAccount = StaffUser & { password_hash: string; is_active: boolean; mfa_seed: string | null };
 
 export type AuthStore = {
   findAccount(email: string): Promise<StaffAccount | null>;
-  createSession(digest: Buffer, staffId: string, previous: Buffer | null): Promise<boolean>;
+  createSession(digest: Buffer, staffId: string, previous: Buffer | null, verifiedSeed: string, step: number): Promise<boolean>;
   findSession(digest: Buffer): Promise<StaffUser | null>;
   deleteSession(digest: Buffer): Promise<void>;
 };
@@ -60,19 +61,21 @@ function publicStaff({ id, name, email, role }: StaffUser): StaffUser {
   return { id, name, email, role };
 }
 
-export function createStaffAuth(store: AuthStore) {
+export function createStaffAuth(store: AuthStore, mfa: Pick<ReturnType<typeof createStaffMfa>, "matchStep">) {
   return {
-    async login(email: string, password: string, previousToken?: string) {
+    async login(email: string, password: string, otp: string, previousToken?: string) {
       const normalized = normalizeEmail(email);
       if (!validEmail(normalized) || !password || Buffer.byteLength(password) > 256) return null;
 
       const account = await store.findAccount(normalized);
       const matches = await verifyPassword(password, account?.password_hash);
-      if (!account?.is_active || !matches) return null;
+      if (!account?.is_active || !matches || !account.mfa_seed) return null;
+      const step = mfa.matchStep(account.id, account.mfa_seed, otp);
+      if (step === null) return null;
 
       const token = randomBytes(32).toString("base64url");
       const digest = createHash("sha256").update(token).digest();
-      if (!await store.createSession(digest, account.id, digestToken(previousToken))) return null;
+      if (!await store.createSession(digest, account.id, digestToken(previousToken), account.mfa_seed, step)) return null;
       return { user: publicStaff(account), token };
     },
     async getUser(token?: string) {

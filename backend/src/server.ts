@@ -1,7 +1,8 @@
 import pg from "pg";
 import { buildApp } from "./app.ts";
 import { staffOriginPolicy } from "./modules/auth/config.ts";
-import { createStaffStore, createRoomUnitReader } from "./modules/auth/repository.ts";
+import { createStaffStore, createRoomUnitReader, createRoomInventorySummary } from "./modules/auth/repository.ts";
+import { createStaffMfa, readMfaKey } from "./modules/auth/totp.ts";
 import { createStaffAuth } from "./modules/auth/service.ts";
 import { createCatalogue } from "./modules/rooms/catalogue.ts";
 
@@ -27,6 +28,7 @@ if (Boolean(staffDatabase) !== Boolean(staffOrigin)) {
   throw new Error("Set both STAFF_DATABASE_URL and STAFF_ORIGIN to enable staff routes");
 }
 const staffPolicy = staffOrigin && staffOriginPolicy(staffOrigin, process.env.NODE_ENV === "development");
+const staffMfa = staffPolicy && createStaffMfa(readMfaKey(process.env.STAFF_MFA_KEY));
 const staffPool = staffDatabase && staffPolicy ? new pg.Pool({
   connectionString: staffDatabase,
   max: 5,
@@ -35,10 +37,11 @@ const staffPool = staffDatabase && staffPolicy ? new pg.Pool({
 }) : null;
 staffPool?.on("error", () => console.error("An idle staff database connection failed"));
 
-const app = buildApp(createCatalogue(pool), staffPool && staffPolicy ? {
+const app = buildApp(createCatalogue(pool), staffPool && staffPolicy && staffMfa ? {
   ...staffPolicy,
-  auth: createStaffAuth(createStaffStore(staffPool)),
+  auth: createStaffAuth(createStaffStore(staffPool), staffMfa),
   listRoomUnits: createRoomUnitReader(staffPool),
+  summarizeRoomInventory: createRoomInventorySummary(staffPool),
 } : undefined);
 app.addHook("onClose", async () => {
   await Promise.all([pool.end(), staffPool?.end()]);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 async function staffRequest(path, { body, method = "GET", signal } = {}) {
   const response = await fetch(`/api/v1${path}`, {
@@ -25,14 +25,15 @@ function SignIn({ onSignIn }) {
     try {
       const user = await staffRequest("/auth/login", {
         method: "POST",
-        body: { email: values.get("email"), password: values.get("password") },
+        body: { email: values.get("email"), password: values.get("password"), otp: values.get("otp") },
       });
       form.reset();
       onSignIn(user);
     } catch (error) {
       form.elements.namedItem("password").value = "";
+      form.elements.namedItem("otp").value = "";
       setMessage(error.status === 401
-        ? "Check your email and password."
+        ? "Check your email, password, and authenticator code."
         : error.status === 429
           ? "Too many sign-in attempts. Try again shortly."
           : "Sign-in is temporarily unavailable.");
@@ -51,6 +52,10 @@ function SignIn({ onSignIn }) {
       <label className="block">
         <span className="block text-sm font-medium">Password</span>
         <input className="mt-1 w-full rounded-lg border border-line p-3" name="password" type="password" autoComplete="current-password" required maxLength={256} />
+      </label>
+      <label className="block">
+        <span className="block text-sm font-medium">Authenticator code</span>
+        <input className="mt-1 w-full rounded-lg border border-line p-3" name="otp" type="text" inputMode="numeric" autoComplete="one-time-code" required pattern="[0-9]{6}" maxLength={6} />
       </label>
       {message && <p role="alert" className="text-sm">{message}</p>}
       <button disabled={busy} className="rounded-lg bg-forest-800 px-5 py-3 font-medium text-white disabled:opacity-50">
@@ -101,8 +106,62 @@ function RoomInventory({ onSessionExpired }) {
   );
 }
 
+function StaffDashboard({ onSessionExpired }) {
+  const [dashboard, setDashboard] = useState({ loading: true });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    staffRequest("/admin/dashboard", { signal: controller.signal })
+      .then(({ roomInventory }) => {
+        if (!controller.signal.aborted) setDashboard({ roomInventory });
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        if (error.status === 401) onSessionExpired();
+        else setDashboard({ failed: true });
+      });
+    return () => controller.abort();
+  }, [attempt, onSessionExpired]);
+
+  if (dashboard.loading) return <p className="mt-5" role="status">Loading staff dashboard…</p>;
+  if (dashboard.failed) {
+    return (
+      <div className="mt-5">
+        <p role="alert">The dashboard is temporarily unavailable.</p>
+        <button type="button" className="mt-2 underline" onClick={() => {
+          setDashboard({ loading: true });
+          setAttempt((current) => current + 1);
+        }}>Try again</button>
+      </div>
+    );
+  }
+
+  const inventory = dashboard.roomInventory;
+  if (!inventory) return <p className="mt-5 text-muted">Room inventory is unavailable for your staff role.</p>;
+
+  return (
+    <>
+      <dl className="mt-6 grid grid-cols-3 gap-3 rounded-xl bg-forest-50 p-4">
+        {[
+          ["Room units", inventory.total],
+          ["Active", inventory.active],
+          ["Maintenance", inventory.maintenance],
+        ].map(([label, count]) => (
+          <div key={label}>
+            <dt className="text-sm text-muted">{label}</dt>
+            <dd className="text-xl font-medium text-forest-900">{count}</dd>
+          </div>
+        ))}
+      </dl>
+      <RoomInventory onSessionExpired={onSessionExpired} />
+    </>
+  );
+}
+
 export default function StaffApp() {
   const [session, setSession] = useState({ loading: true, user: null });
+  const sessionExpired = useCallback(() => setSession({ loading: false, user: null }), []);
   const [message, setMessage] = useState("");
   const [signingOut, setSigningOut] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -153,7 +212,7 @@ export default function StaffApp() {
         <div className="card p-6 sm:p-8">
           <h1 className="font-heading text-3xl text-forest-900">{session.user.name}</h1>
           <p className="mt-1 text-sm capitalize text-muted">{session.user.role.replaceAll("_", " ")}</p>
-          <RoomInventory onSessionExpired={() => setSession({ loading: false, user: null })} />
+          <StaffDashboard onSessionExpired={sessionExpired} />
           <button type="button" disabled={signingOut} onClick={signOut} className="mt-6 rounded-lg border border-line px-4 py-2">
             {signingOut ? "Signing out…" : "Sign out"}
           </button>
