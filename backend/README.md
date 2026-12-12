@@ -2,7 +2,7 @@
 
 Node.js + TypeScript API server for The Royal Lush: rooms, swimming pool and banquet bookings, payments, notifications and the staff admin API.
 
-**Status:** Phase 2 catalogue slice. This checkout includes the initial catalogue migration and loopback-only public room routes. Staff sessions, booking and payment routes, most frontend API wiring, and deployment are pending. All public room views can use the catalogue API in local development. The complete design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract is in [`../api/openapi.yaml`](../api/openapi.yaml).
+**Status:** Phase 2 implements the public room catalogue and the initial staff sign-in and inventory slice. Booking and payment routes, MFA, the full staff dashboard API, and deployment are pending. The complete design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract is in [`../api/openapi.yaml`](../api/openapi.yaml).
 
 ## Local catalogue setup
 
@@ -11,6 +11,21 @@ Node.js + TypeScript API server for The Royal Lush: rooms, swimming pool and ban
 3. Load approved catalogue data separately and explicitly activate the room types to publish. For API runtime, use a database role with SELECT access limited to `room_types` and `room_type_images`. The rooms endpoints expose neither individual room units nor guest data.
 4. Run `npm run check`, `npm test` and `npm start` from this directory. Check `GET http://127.0.0.1:4000/api/v1/rooms` and the corresponding slug endpoint.
 5. Verify the migration and both routes against PostgreSQL. From `frontend/`, use `VITE_LIVE_ROOM_CATALOGUE=true npm run dev` to test the home room carousel, Rooms & Suites list, and room details against the local API through Vite's same-origin proxy. A failed API request displays an error instead of preview prices. Production requires a same-origin API reverse proxy ahead of the SPA rewrite before enabling the flag. When the flag is enabled, the room-detail page directs guests to resort support while the booking and enquiry APIs are pending.
+
+## Local staff access
+
+1. Apply `src/db/migrations/0002_staff_auth.sql` after the catalogue migration in a disposable database. Keep the migration, staff provisioning, public catalogue, and staff runtime credentials separate. The staff runtime needs SELECT on `staff_users`, SELECT/INSERT/DELETE on `staff_sessions`, and SELECT on `room_units` and `room_types`. It never needs write access to staff accounts. Use a provisioning role with the grants required to insert an account.
+2. Create a test staff account from the `backend/` directory. Set `STAFF_PROVISION_DATABASE_URL` in your environment and, in zsh, use the hidden input prompt below. The password is passed over standard input. The script rejects duplicate accounts.
+   ```zsh
+   read -rs 'rl_staff_password?New staff password: '
+   print
+   print -r -- "$rl_staff_password" | node scripts/create-staff.ts staff@example.test "Test Staff" reception
+   unset rl_staff_password
+   ```
+3. Set `NODE_ENV=development`, `STAFF_ORIGIN=http://localhost:5174`, and `STAFF_DATABASE_URL` on the API, then start it on port 4000. Start the admin with `npm --prefix admin run dev -- --port 5174 --strictPort` from the repo root. Use the exact configured origin in your browser. For an explicitly separate sample-data preview, use `VITE_ADMIN_DEMO=true` when starting or building admin.
+4. Verify sign-in, refresh, expiry, logout and access denied for an Accounts user requesting physical room inventory. Catalogue access uses the public API. The staff portal reads its identity and inventory through the API, and the role in the database determines access.
+
+The staff slice uses salted scrypt hashes, opaque session cookies, digested session tokens at rest, four-hour session expiry, exact mutation-origin checks, and a per-process login throttle. Query responses under auth and admin use `Cache-Control: no-store`. In an HTTPS deployment put the staff UI and API behind the same origin; keep `trustProxy` off until trusted proxy settings are defined. Before enabling production staff use, verify the migrations and routes on PostgreSQL, add planned MFA and a shared throttle if running multiple API instances, and set an expiry cleanup schedule for `staff_sessions`.
 
 ## Stack
 

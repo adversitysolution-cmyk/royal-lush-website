@@ -360,7 +360,6 @@ paths:
               properties:
                 email: { type: string, format: email }
                 password: { type: string, format: password }
-                otp: { type: string, description: TOTP code when 2FA is enabled }
       responses:
         "200":
           description: Signed in
@@ -368,6 +367,15 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/StaffUser" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429":
+          description: Sign-in throttle reached
+          headers:
+            Retry-After:
+              schema: { type: integer }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /auth/logout:
     post:
       tags: [Auth]
@@ -376,6 +384,7 @@ paths:
         - staffSession: []
       responses:
         "204": { description: Signed out }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /auth/me:
     get:
       tags: [Auth]
@@ -389,6 +398,36 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/StaffUser" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /admin/room-units:
+    get:
+      tags: [Admin]
+      operationId: listStaffRoomUnits
+      security:
+        - staffSession: []
+      summary: List non-retired room units for owners, managers, and reception staff
+      responses:
+        "200":
+          description: Room inventory
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [code, floor, status, roomType, roomTypeName]
+                      properties:
+                        code: { type: string }
+                        floor: { type: [string, "null"] }
+                        status: { type: string, enum: [active, maintenance] }
+                        roomType: { type: string }
+                        roomTypeName: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 
   /admin/bookings:
     get:
@@ -513,8 +552,8 @@ components:
     staffSession:
       type: apiKey
       in: cookie
-      name: rl_session
-      description: HTTP-only session cookie set by `POST /auth/login`. Required for /admin routes.
+      name: __Host-rl-staff
+      description: HTTP-only HTTPS session cookie set by `POST /auth/login`. Explicit loopback HTTP development uses rl-staff-dev.
 
   parameters:
     IdempotencyKey:

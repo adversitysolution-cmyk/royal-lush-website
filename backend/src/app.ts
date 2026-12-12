@@ -1,9 +1,10 @@
 import Fastify from "fastify";
 import type { createCatalogue } from "./modules/rooms/catalogue.ts";
+import { registerStaffRoutes, type StaffRoutes } from "./modules/auth/routes.ts";
 
 const roomSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export function buildApp(catalogue: ReturnType<typeof createCatalogue>) {
+export function buildApp(catalogue: ReturnType<typeof createCatalogue>, staff?: StaffRoutes) {
   const app = Fastify({
     disableRequestLogging: true,
     trustProxy: false,
@@ -11,7 +12,8 @@ export function buildApp(catalogue: ReturnType<typeof createCatalogue>) {
     requestTimeout: 10_000,
   });
 
-  app.addHook("onSend", async (_request, reply, payload) => {
+  app.addHook("onSend", async (request, reply, payload) => {
+    if (/^\/api\/v1\/(auth|admin)(?:[/?]|$)/.test(request.url)) reply.header("Cache-Control", "no-store");
     reply.header("X-Content-Type-Options", "nosniff");
     return payload;
   });
@@ -51,6 +53,8 @@ export function buildApp(catalogue: ReturnType<typeof createCatalogue>) {
 
     return reply.header("Cache-Control", "public, max-age=60").send(room);
   });
+
+  if (staff) registerStaffRoutes(app, staff);
 
   return app;
 }

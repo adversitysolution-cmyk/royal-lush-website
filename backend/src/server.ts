@@ -1,5 +1,8 @@
 import pg from "pg";
 import { buildApp } from "./app.ts";
+import { staffOriginPolicy } from "./modules/auth/config.ts";
+import { createStaffStore, createRoomUnitReader } from "./modules/auth/repository.ts";
+import { createStaffAuth } from "./modules/auth/service.ts";
 import { createCatalogue } from "./modules/rooms/catalogue.ts";
 
 const connectionString = process.env.DATABASE_URL;
@@ -18,13 +21,33 @@ const pool = new pg.Pool({
 });
 pool.on("error", () => console.error("An idle database connection failed"));
 
-const app = buildApp(createCatalogue(pool));
-app.addHook("onClose", async () => pool.end());
+const staffDatabase = process.env.STAFF_DATABASE_URL;
+const staffOrigin = process.env.STAFF_ORIGIN;
+if (Boolean(staffDatabase) !== Boolean(staffOrigin)) {
+  throw new Error("Set both STAFF_DATABASE_URL and STAFF_ORIGIN to enable staff routes");
+}
+const staffPolicy = staffOrigin && staffOriginPolicy(staffOrigin, process.env.NODE_ENV === "development");
+const staffPool = staffDatabase && staffPolicy ? new pg.Pool({
+  connectionString: staffDatabase,
+  max: 5,
+  connectionTimeoutMillis: 5_000,
+  statement_timeout: 5_000,
+}) : null;
+staffPool?.on("error", () => console.error("An idle staff database connection failed"));
+
+const app = buildApp(createCatalogue(pool), staffPool && staffPolicy ? {
+  ...staffPolicy,
+  auth: createStaffAuth(createStaffStore(staffPool)),
+  listRoomUnits: createRoomUnitReader(staffPool),
+} : undefined);
+app.addHook("onClose", async () => {
+  await Promise.all([pool.end(), staffPool?.end()]);
+});
 
 try {
-  await pool.query("SELECT 1");
+  await Promise.all([pool.query("SELECT 1"), staffPool?.query("SELECT 1")]);
   await app.listen({ host: "127.0.0.1", port });
-  console.info(`Catalogue API listening on 127.0.0.1:${port}`);
+  console.info(`Royal Lush API listening on 127.0.0.1:${port}`);
 } catch {
   console.error("The API could not start. Check the database connection and port.");
   await app.close();
