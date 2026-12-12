@@ -66,24 +66,24 @@ export default function Hero() {
         <div className="absolute inset-0 bg-gradient-to-r from-black/35 via-transparent to-transparent lg:hidden" />
       </div>
 
-      <div className="relative z-10 mx-auto grid max-w-[1440px] gap-12 px-4 pb-14 pt-16 sm:px-6 lg:grid-cols-[1fr_417px] lg:gap-8 lg:px-[35px] lg:pb-[90px] lg:pt-[246px] xl:pr-[25px]">
+      <div className="relative z-10 mx-auto grid max-w-[1440px] grid-cols-1 gap-12 px-4 pb-14 pt-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_417px] lg:gap-8 lg:px-[35px] lg:pb-[90px] lg:pt-[246px] xl:pr-[25px]">
         {/* Left: headline + discover card */}
-        <div className="flex flex-col gap-14 lg:gap-[70px]">
+        <div className="@container flex min-w-0 flex-col gap-14 lg:gap-[70px]">
           <motion.h1
             initial={reduceMotion ? false : { opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            className="font-heading text-[52px] leading-[0.95] text-white sm:text-7xl lg:text-[96px] lg:leading-[82px] xl:text-[112px]"
+            className="whitespace-nowrap font-heading text-[min(11.4cqw,112px)] leading-[1.05] text-white"
           >
-            <span className="flex items-center gap-5">
-              <span className="max-w-[760px]">YOUR PERFECT</span>
+            <span className="flex items-center gap-[0.18em]">
+              YOUR PERFECT
               <img
                 src="/images/hotel-reservation-hero-1.png"
                 alt=""
-                className="hidden h-[70px] w-auto sm:block xl:h-[82px]"
+                className="h-[0.73em] w-auto shrink-0"
               />
             </span>
-            <span className="mt-4 block max-w-[940px] lg:mt-10">STAY BEGINS HERE</span>
+            <span className="mt-[0.12em] block">STAY BEGINS HERE</span>
           </motion.h1>
 
           <motion.div

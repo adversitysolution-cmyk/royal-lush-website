@@ -1,23 +1,24 @@
+/**
+ * Circular "THE ROYAL LUSH" badge: the lettering ring turns slowly around the
+ * static logo, matching the badge on theroyallush.com.
+ */
 export default function RotatingBadge({ className = "" }) {
+  const label = "THE ROYAL LUSH - THE ROYAL LUSH - THE ROYAL LUSH - ";
   return (
-    <div className={`relative flex h-36 w-36 items-center justify-center ${className}`}>
-      <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full animate-spin-slow">
+    <div className={className} aria-hidden>
+      <div className="relative flex h-full w-full items-center justify-center rounded-full bg-white">
+      <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full animate-[spin_20s_linear_infinite]">
         <defs>
-          <path id="badge-circle-top" d="M 20,100 A 80,80 0 0 1 180,100" />
-          <path id="badge-circle-bottom" d="M 180,100 A 80,80 0 0 1 20,100" />
+          <path id="royal-lush-badge-ring" d="M 100,100 m -78,0 a 78,78 0 1,1 156,0 a 78,78 0 1,1 -156,0" />
         </defs>
-        <text fill="#123b2a" fontSize="13" letterSpacing="2" fontFamily="Jost, sans-serif" fontWeight="600">
-          <textPath href="#badge-circle-top" startOffset="50%" textAnchor="middle">
-            THE ROYAL LUSH
-          </textPath>
-        </text>
-        <text fill="#123b2a" fontSize="13" letterSpacing="2" fontFamily="Jost, sans-serif" fontWeight="600">
-          <textPath href="#badge-circle-bottom" startOffset="50%" textAnchor="middle">
-            &#8226; THE ROYAL LUSH &#8226;
+        <text fill="#111" fontSize="17" fontFamily="Jost, sans-serif" fontWeight="600" letterSpacing="1.5">
+          <textPath href="#royal-lush-badge-ring" textLength="486" lengthAdjust="spacing">
+            {label}
           </textPath>
         </text>
       </svg>
-      <img src="/images/cropped-rls.png" alt="" className="h-12 w-12 object-contain" />
+        <img src="/images/cropped-rls.png" alt="" className="relative h-[46%] w-[46%] object-contain" />
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { HiCheck } from "react-icons/hi2";
 import Counter from "./Counter";
 import SectionHeading from "./SectionHeading";
+import RotatingBadge from "./RotatingBadge";
 
 const points = [
   "Comfortable Stays with Modern Amenities",
@@ -70,12 +71,7 @@ export default function AboutExperience() {
               loading="lazy"
               className="h-[391px] w-full rounded-2xl object-cover"
             />
-            <img
-              src="/images/CIRCLE-imagery-1.png"
-              alt=""
-              aria-hidden
-              className="absolute -left-28 top-[225px] hidden h-[254px] w-[254px] rounded-full motion-safe:animate-spin-slow lg:block"
-            />
+            <RotatingBadge className="absolute -left-[75px] top-[255px] hidden h-[150px] w-[150px] rounded-full shadow-[0_10px_30px_rgba(4,28,0,0.12)] lg:block" />
           </div>
         </div>
       </div>

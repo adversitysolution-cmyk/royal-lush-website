@@ -20,19 +20,19 @@ export default function Footer() {
   return (
     <footer className="bg-brand-green">
       {/* Scrolling band */}
-      <div className="overflow-hidden bg-[#362618] pb-14 pt-10 lg:pb-[85px] lg:pt-[65px]" aria-hidden>
+      <div className="overflow-hidden bg-[#362618] pb-14 pt-10 min-[1320px]:pb-[85px] min-[1320px]:pt-[65px]" aria-hidden>
         <div className="flex w-max animate-marquee items-center gap-10 whitespace-nowrap pr-10 [animation-duration:45s]">
           {line.map((item, i) => (
             <span key={i} className="flex items-center gap-10">
-              <span className="h-16 w-16 shrink-0 rounded-full bg-brand-green lg:h-[106px] lg:w-[106px]" />
-              <span className="font-heading text-5xl uppercase leading-none text-white/30 lg:text-[88px]">{item}</span>
+              <span className="h-16 w-16 shrink-0 rounded-full bg-brand-green min-[1320px]:h-[106px] min-[1320px]:w-[106px]" />
+              <span className="font-heading text-5xl uppercase leading-none text-white/30 min-[1320px]:text-[88px]">{item}</span>
             </span>
           ))}
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-[1320px] gap-12 px-4 py-14 sm:grid-cols-2 sm:px-6 lg:grid-cols-[415px_1fr] lg:gap-0 lg:px-[15px] lg:py-0">
-        <div className="lg:border-r lg:border-white/10 lg:py-[49px] lg:pr-10">
+      <div className="mx-auto grid max-w-[1320px] gap-12 px-4 py-14 sm:grid-cols-2 sm:px-6 min-[1320px]:grid-cols-[415px_1fr] min-[1320px]:gap-0 min-[1320px]:px-[15px] min-[1320px]:py-0">
+        <div className="min-[1320px]:border-r min-[1320px]:border-white/10 min-[1320px]:py-[49px] min-[1320px]:pr-10">
           <Link to="/" aria-label="The Royal Lush home">
             <img src="/images/cropped-rls.png" alt="The Royal Lush" className="h-[150px] w-[150px] object-contain" />
           </Link>
@@ -56,8 +56,8 @@ export default function Footer() {
           </ul>
         </div>
 
-        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[282px_280px_1fr] lg:gap-0">
-          <nav aria-labelledby="footer-quick" className="lg:pl-[62px] lg:pt-[55px]">
+        <div className="grid gap-12 sm:grid-cols-2 min-[1320px]:grid-cols-[282px_280px_1fr] min-[1320px]:gap-0">
+          <nav aria-labelledby="footer-quick" className="min-[1320px]:pl-[62px] min-[1320px]:pt-[55px]">
             <h2 id="footer-quick" className="font-heading text-2xl leading-[29px] text-white">
               Quick Links
             </h2>
@@ -66,11 +66,11 @@ export default function Footer() {
               <li><Link to="/about" className={linkClass}>Why Choose Us</Link></li>
               <li><Link to="/about" className={linkClass}>FAQ Questions</Link></li>
             </ul>
-            <h2 className="mt-[120px] hidden text-lg leading-[18px] text-white lg:block">We Are Available:</h2>
-            <p className="mt-3 hidden text-lg text-white/70 lg:block">24×7</p>
+            <h2 className="mt-[120px] hidden text-lg leading-[18px] text-white min-[1320px]:block">We Are Available:</h2>
+            <p className="mt-3 hidden text-lg text-white/70 min-[1320px]:block">24×7</p>
           </nav>
 
-          <nav aria-labelledby="footer-company" className="lg:pt-[55px]">
+          <nav aria-labelledby="footer-company" className="min-[1320px]:pt-[55px]">
             <h2 id="footer-company" className="font-heading text-2xl leading-[29px] text-white">
               Company
             </h2>
@@ -81,7 +81,7 @@ export default function Footer() {
             </ul>
           </nav>
 
-          <div className="lg:border-l lg:border-white/10 lg:pb-[46px] lg:pl-[60px] lg:pt-[54px]">
+          <div className="min-[1320px]:border-l min-[1320px]:border-white/10 min-[1320px]:pb-[46px] min-[1320px]:pl-[60px] min-[1320px]:pt-[54px]">
             <h2 className="font-heading text-2xl leading-[29px] text-white">Contact Info</h2>
             <ul className="mt-9 flex flex-col gap-[19px]">
               <li className="flex items-center gap-3">
@@ -97,7 +97,7 @@ export default function Footer() {
                 <span className="text-lg leading-[30px] text-white/70">Industrial Area Patratu Jharkhand - 829119</span>
               </li>
             </ul>
-            <div className="mt-8 lg:hidden">
+            <div className="mt-8 min-[1320px]:hidden">
               <h2 className="text-lg text-white">We Are Available:</h2>
               <p className="mt-1 text-lg text-white/70">24×7</p>
             </div>
@@ -106,7 +106,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10 bg-[#362618]">
-        <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-3 px-4 py-6 text-center sm:px-6 md:flex-row md:text-left lg:px-[15px]">
+        <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-3 px-4 py-6 text-center sm:px-6 md:flex-row md:text-left min-[1320px]:px-[15px]">
           <p className="text-lg text-white/70">
             Copyright © {YEAR} The Royal Lush. All Rights Reserved.
           </p>

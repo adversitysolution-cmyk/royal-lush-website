@@ -5,19 +5,19 @@ import { RevealText } from "./SectionHeading";
 
 export default function HotelResort() {
   return (
-    <section id="resort" className="relative overflow-hidden bg-white px-4 pb-24 pt-20 sm:px-[15px] lg:pb-[130px] lg:pt-[119px]">
+    <section id="resort" className="relative overflow-hidden bg-white px-4 pb-24 pt-20 sm:px-[15px] min-[1320px]:pb-[130px] min-[1320px]:pt-[119px]">
       <div className="text-center">
         <p className="text-base font-medium uppercase leading-[27px] tracking-[0.96px] text-[#c97a4f]">Hotel &amp; Resort</p>
         <RevealText
           lines={["Experience Comfort & Luxury", "with Memories Made at The Royal Lush"]}
-          className="mt-4 font-heading text-[36px] leading-[1.2] text-brand-heading sm:text-5xl lg:text-[60px] lg:leading-[80px]"
+          className="mt-4 font-heading text-[36px] leading-[1.2] text-brand-heading sm:text-5xl min-[1320px]:text-[60px] min-[1320px]:leading-[80px]"
         />
       </div>
 
-      <div className="relative mx-auto mt-12 grid max-w-[1290px] gap-8 md:grid-cols-2 lg:mt-5 lg:block lg:h-[1060px]">
+      <div className="relative mx-auto mt-12 grid max-w-[1290px] gap-8 md:grid-cols-2 min-[1320px]:mt-5 min-[1320px]:block min-[1320px]:h-[1060px]">
         {/* Main photo with feature tags */}
         <div
-          className="relative aspect-square overflow-hidden rounded-3xl bg-cover bg-center p-5 md:col-span-2 lg:absolute lg:left-[220px] lg:top-0 lg:h-[700px] lg:w-[700px]"
+          className="relative aspect-square overflow-hidden rounded-3xl bg-cover bg-center p-5 md:col-span-2 min-[1320px]:absolute min-[1320px]:left-[220px] min-[1320px]:top-0 min-[1320px]:h-[700px] min-[1320px]:w-[700px]"
           style={{ backgroundImage: "url('/images/WhatsApp-Image-2026-08-31-at-3.38.29-PM-1.jpeg')" }}
           role="img"
           aria-label="Three generations of a family relaxing together at The Royal Lush"
@@ -37,11 +37,11 @@ export default function HotelResort() {
           src="/images/WhatsApp-Image-2026-08-31-at-3.38.28-PM-1-1.jpeg"
           alt="Guests sharing a meal in the restaurant"
           loading="lazy"
-          className="h-full max-h-[483px] w-full rounded-3xl object-cover lg:absolute lg:left-[850px] lg:top-[70px] lg:h-[483px] lg:w-[440px]"
+          className="h-full max-h-[483px] w-full rounded-3xl object-cover min-[1320px]:absolute min-[1320px]:left-[850px] min-[1320px]:top-[70px] min-[1320px]:h-[483px] min-[1320px]:w-[440px]"
         />
 
         {/* Overlapping card */}
-        <div className="rounded-xl border-8 border-white bg-gradient-to-b from-[#fbf8f6] to-[#f9f4ef] px-8 pb-12 pt-10 text-center shadow-[0_30px_60px_rgba(4,28,0,0.06)] sm:pl-[58px] sm:pr-[50px] lg:absolute lg:left-0 lg:top-[390px] lg:w-[380px]">
+        <div className="rounded-xl border-8 border-white bg-gradient-to-b from-[#fbf8f6] to-[#f9f4ef] px-8 pb-12 pt-10 text-center shadow-[0_30px_60px_rgba(4,28,0,0.06)] sm:pl-[58px] sm:pr-[50px] min-[1320px]:absolute min-[1320px]:left-0 min-[1320px]:top-[390px] min-[1320px]:w-[380px]">
           <PiUmbrellaLight className="mx-auto text-[80px] text-brand-dark" aria-hidden />
           <h3 className="mx-auto mt-6 max-w-[256px] font-heading text-[32px] leading-[42px] text-brand-heading">
             A Stay to Remember
@@ -58,7 +58,7 @@ export default function HotelResort() {
         </div>
 
         {/* Closing copy */}
-        <div className="lg:absolute lg:left-[1000px] lg:top-[713px] lg:w-[290px]">
+        <div className="min-[1320px]:absolute min-[1320px]:left-[1000px] min-[1320px]:top-[713px] min-[1320px]:w-[290px]">
           <h3 className="font-heading text-[32px] leading-[38px] text-brand-heading">Moments Worth Cherishing</h3>
           <p className="mt-5 text-lg leading-[30px] text-brand-text">
             From relaxing getaways to memorable family gatherings, The Royal Lush offers a welcoming setting for comfort,
