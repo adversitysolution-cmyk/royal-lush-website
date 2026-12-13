@@ -6,13 +6,10 @@ import { HiOutlineHeart, HiHeart } from "react-icons/hi";
 import { HiOutlineUser, HiChevronRight } from "react-icons/hi2";
 import { PiBed } from "react-icons/pi";
 import "swiper/css";
-import { rooms } from "../data/rooms";
-import { liveRoomCatalogue, useRoomCatalogue } from "../lib/useRoomCatalogue";
+import { useRoomCatalogue } from "../lib/useRoomCatalogue";
 import SectionHeading from "./SectionHeading";
 import { SwapIcon } from "./ui/ButtonParts";
 
-const order = ["dormitory-room", "suite-room", "deluxe-room"];
-const previewRooms = liveRoomCatalogue ? [] : order.map((slug) => rooms.find((r) => r.slug === slug)).filter(Boolean);
 
 export function RoomCard({ room }) {
   const [liked, setLiked] = useState(false);
@@ -79,7 +76,7 @@ export function RoomCard({ room }) {
 
 export default function RoomsSection() {
   const { data, loading, failed, retry } = useRoomCatalogue();
-  const homeRooms = liveRoomCatalogue ? data ?? [] : previewRooms;
+  const homeRooms = data ?? [];
   return (
     <section id="rooms" className="relative overflow-hidden bg-white pb-24 pt-20 lg:pb-[140px] lg:pt-[82px]">
       <img

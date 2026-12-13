@@ -1,20 +1,15 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
 import RoomsPageTitle from "../components/rooms/RoomsPageTitle";
-import { getRoomBySlug, listOrder } from "../data/rooms";
-import { liveRoomCatalogue, useRoomCatalogue } from "../lib/useRoomCatalogue";
+import { useRoomCatalogue } from "../lib/useRoomCatalogue";
 
 const btnClass =
   "btn-cta inline-flex min-h-12 items-center justify-center rounded-lg border border-[#20583f] bg-[#20583f] px-[22px] py-3 text-sm font-semibold leading-[1.4] text-white hover:border-[#362618] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20583f]";
 
-const previewRooms = liveRoomCatalogue
-  ? []
-  : listOrder.map(getRoomBySlug).filter(Boolean).map((room) => ({ ...room, priceLabel: `₹${room.price}` }));
-
 export default function RoomsListPage() {
   const reduceMotion = useReducedMotion();
   const { data, loading, failed, retry } = useRoomCatalogue();
-  const list = liveRoomCatalogue ? data ?? [] : previewRooms;
+  const list = data ?? [];
 
   return (
     <>
@@ -27,15 +22,9 @@ export default function RoomsListPage() {
               Find your perfect stay
             </h2>
             <p className="mb-3 text-base leading-[1.8] text-brand-text sm:text-lg">
-              {liveRoomCatalogue
-                ? "Explore the room types at The Royal Lush."
-                : "Choose from our Deluxe Rooms, spacious Suites, or shared Dormitory beds at The Royal Lush. Explore each option and check availability for your dates."}
+              Explore the room types at The Royal Lush.
             </p>
-            {!liveRoomCatalogue && (
-              <p className="text-sm leading-[1.7] text-[#5c665f] sm:text-[15px]">
-                Dormitory stays are booked per bed. Different guests may share the same dormitory.
-              </p>
-            )}
+
           </div>
 
           {loading && <p role="status">Loading rooms…</p>}
@@ -50,6 +39,9 @@ export default function RoomsListPage() {
           <ul className="grid gap-6 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
             {list.map((room, i) => {
               const href = `/accommodation/${room.slug}`;
+              const guests = room.maxChildren
+                ? `Up to ${room.maxAdults} adults · ${room.maxChildren} child`
+                : `Up to ${room.maxAdults} ${room.maxAdults === 1 ? "guest" : "adults"}`;
               return (
                 <motion.li
                   key={room.slug}
@@ -57,20 +49,27 @@ export default function RoomsListPage() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-40px" }}
                   transition={{ delay: i * 0.08, duration: 0.6 }}
-                  className="flex flex-col overflow-hidden rounded-[18px] border border-[#e4e8e0] bg-white shadow-[0_8px_28px_rgba(20,60,40,0.05)]"
+                  className="flex h-full flex-col overflow-hidden rounded-3xl border border-[#e4e8e0] bg-white shadow-[0_8px_28px_rgba(20,60,40,0.05)]"
                 >
-                  <Link to={href} tabIndex={-1} aria-hidden className="block overflow-hidden">
+                  <Link to={href} tabIndex={-1} aria-hidden className="relative block aspect-[4/3] overflow-hidden bg-[#f5f1ea]">
                     <img
                       src={room.cover}
                       alt=""
                       loading="lazy"
+                      decoding="async"
                       width={1000}
-                      height={640}
-                      className="block h-[220px] w-full object-cover transition-transform duration-700 hover:scale-105 sm:h-[230px]"
+                      height={750}
+                      className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
                     />
+                    {room.type && (
+                      <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1 text-sm font-medium text-[#20583f]">
+                        {room.type}
+                      </span>
+                    )}
                   </Link>
-                  <div className="flex flex-1 flex-wrap content-start items-center gap-3.5 p-[25px]">
-                    <h3 className="w-full font-heading text-[28px] leading-10 text-[#20583f] sm:text-[32px]">
+
+                  <div className="flex flex-1 flex-col gap-3 p-6">
+                    <h3 className="font-heading text-[28px] leading-10 text-[#20583f]">
                       <Link
                         to={href}
                         className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat transition-[background-size] duration-300 hover:bg-[length:100%_1px]"
@@ -78,17 +77,22 @@ export default function RoomsListPage() {
                         {room.name}
                       </Link>
                     </h3>
-                    <p className="mb-2 w-full text-[19px] leading-[22.8px] text-brand-text">
-                      <span className="sr-only">Prices start at: </span>
-                      <span className="font-heading text-2xl text-brand-dark">{room.priceLabel}</span>{" "}
-                      <span>/Per Night</span>
-                    </p>
-                    <Link to={href} className={btnClass}>
-                      View Details<span className="sr-only">: {room.name}</span>
-                    </Link>
-                    <Link to={`${href}#booking-form`} className={btnClass}>
-                      {liveRoomCatalogue ? "Booking Enquiry" : "Book"}<span className="sr-only"> {room.name}</span>
-                    </Link>
+                    {room.tagline && <p className="line-clamp-2 text-base leading-7 text-brand-text">{room.tagline}</p>}
+                    <ul className="flex flex-wrap gap-2">
+                      <li className="rounded-full bg-[#f5f1ea] px-3 py-1 text-sm text-brand-text">{guests}</li>
+                      {room.type && <li className="rounded-full bg-[#f5f1ea] px-3 py-1 text-sm text-brand-text">{room.type}</li>}
+                    </ul>
+
+                    <div className="mt-auto flex flex-wrap items-end justify-between gap-4 border-t border-[#e4e8e0] pt-5">
+                      <div>
+                        <p className="text-sm uppercase tracking-[0.08em] text-brand-text">From</p>
+                        <p className="font-heading text-3xl text-[#20583f]">{room.priceLabel}</p>
+                        <p className="text-sm text-brand-text">per night</p>
+                      </div>
+                      <Link to={href} className={btnClass}>
+                        View details<span className="sr-only">: {room.name}</span>
+                      </Link>
+                    </div>
                   </div>
                 </motion.li>
               );

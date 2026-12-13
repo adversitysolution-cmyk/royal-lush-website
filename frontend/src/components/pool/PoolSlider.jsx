@@ -3,34 +3,32 @@ import { Link } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { A11y, Autoplay, Keyboard } from "swiper/modules";
-import { PiMapPin, PiUserFocus, PiRuler, PiCaretLeft, PiCaretRight } from "react-icons/pi";
+import { PiMapPin, PiCaretLeft, PiCaretRight } from "react-icons/pi";
 import "swiper/css";
 import Eyebrow from "./Eyebrow";
+import { usePublicData, formatRupees } from "../../lib/usePublicData";
 
-const pools = [
-  {
-    title: "Daily Swimming",
-    img: "/images/classic-rectangle-pools1-1.jpg",
-    price: <>₹500 / adult / day · ₹400 / child / day</>,
-    guests: "50 Guests",
-    size: "500m²",
-  },
-  {
-    title: "Pool Parties",
-    img: "/images/69b1dce7fe62ffb19c99850d_1773264025308-1.jpg",
-    price: (
-      <>
-        <span className="sr-only">Prices start at: </span>
-        <span className="text-2xl text-brand-heading">₹25,000</span> <span className="text-base">Per Day</span>
-      </>
-    ),
-    guests: "1 Guest",
-    size: "580m²",
-  },
-];
-
-// Swiper's centred loop needs more slides than are visible, so the two pools repeat.
-const slides = [...pools, ...pools, ...pools];
+/** Pool passes and party packages from the admin content manager. */
+function poolCards(passes) {
+  return passes.map((pass) => (pass.kind === "party"
+    ? {
+      title: pass.name,
+      img: pass.image?.url,
+      description: pass.description,
+      price: (
+        <>
+          <span className="sr-only">Prices start at: </span>
+          <span className="text-2xl text-brand-heading">{formatRupees(pass.flatPrice)}</span> <span className="text-base">Per Party</span>
+        </>
+      ),
+    }
+    : {
+      title: pass.name,
+      img: pass.image?.url,
+      description: pass.description,
+      price: <>{formatRupees(pass.adultPrice)} / adult / day · {formatRupees(pass.childPrice)} / child / day</>,
+    }));
+}
 
 function PoolSlide({ p }) {
   return (
@@ -60,20 +58,19 @@ function PoolSlide({ p }) {
           </div>
           <p className="shrink-0 font-heading text-lg leading-[29.88px] text-brand-text sm:max-w-[55%] sm:text-right">{p.price}</p>
         </div>
-        <ul className="flex flex-wrap items-center gap-x-10 gap-y-1 pt-4 text-base leading-[26.56px] text-brand-text">
-          <li className="flex items-center gap-1.5">
-            <PiUserFocus className="text-lg" aria-hidden /> {p.guests}
-          </li>
-          <li className="flex items-center gap-1.5">
-            <PiRuler className="text-lg" aria-hidden /> {p.size}
-          </li>
-        </ul>
+        {p.description && (
+          <p className="pt-4 text-base leading-[26.56px] text-brand-text">{p.description}</p>
+        )}
       </div>
     </article>
   );
 }
 
 export default function PoolSlider() {
+  const { data, loading, failed, retry } = usePublicData("/api/v1/pool");
+  const pools = data ? poolCards(data.passes) : [];
+  // Swiper's centred loop needs more slides than are visible, so the list repeats.
+  const slides = [...pools, ...pools, ...pools];
   const reduceMotion = useReducedMotion();
   const [swiper, setSwiper] = useState(null);
   const [current, setCurrent] = useState(0);
@@ -87,6 +84,15 @@ export default function PoolSlider() {
         </h2>
       </div>
 
+      {loading && <p role="status" className="mt-10 text-center text-white">Loading pool details…</p>}
+      {failed && (
+        <div className="mt-10 text-center text-white">
+          <p role="alert">Pool details are temporarily unavailable.</p>
+          <button type="button" className="mt-2 underline" onClick={retry}>Try again</button>
+        </div>
+      )}
+      {!loading && !failed && pools.length === 0 && <p className="mt-10 text-center text-white">Pool details will appear here soon.</p>}
+      {pools.length > 0 && <>
       <div
         className="mt-14 lg:mt-[60px] wide:mx-[calc(50%-1110px)] wide:w-[2220px]"
         onFocus={() => swiper?.autoplay?.stop()}
@@ -95,7 +101,7 @@ export default function PoolSlider() {
         <Swiper
           modules={[A11y, Autoplay, Keyboard]}
           onSwiper={setSwiper}
-          onSlideChange={(s) => setCurrent(s.realIndex % pools.length)}
+          onSlideChange={(s) => setCurrent(s.realIndex % Math.max(pools.length, 1))}
           loop
           centeredSlides
           speed={1000}
@@ -118,7 +124,8 @@ export default function PoolSlider() {
         </Swiper>
       </div>
 
-      <div className="mt-10 flex items-center justify-center gap-6 wide:mt-[57px]">
+      </>}
+      {pools.length > 0 && <div className="mt-10 flex items-center justify-center gap-6 wide:mt-[57px]">
         <button
           type="button"
           onClick={() => swiper?.slidePrev()}
@@ -153,7 +160,7 @@ export default function PoolSlider() {
         >
           <PiCaretRight aria-hidden />
         </button>
-      </div>
+      </div>}
     </section>
   );
 }

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import StaffCalendar from "./StaffCalendar";
 import PoolPanel from "./PoolPanel";
 import EventsPanel from "./EventsPanel";
+import FrontDesk from "./FrontDesk";
+import CmsPanel from "./CmsPanel";
 import { staffRequest } from "../api/staff";
 
 function SignIn({ onSignIn }) {
@@ -147,6 +149,8 @@ function StaffDashboard({ onSessionExpired, role }) {
           </div>
         ))}
       </dl>
+      {(role === "owner" || role === "manager" || role === "reception") && <FrontDesk onSessionExpired={onSessionExpired} />}
+      {(role === "owner" || role === "manager" || role === "content_editor") && <CmsPanel role={role} onSessionExpired={onSessionExpired} />}
       <RoomInventory onSessionExpired={onSessionExpired} />
       <StaffCalendar onSessionExpired={onSessionExpired} canConfirm={role === "manager" || role === "reception"} />
       <PoolPanel role={role} onSessionExpired={onSessionExpired} />

@@ -1,76 +1,94 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { A11y, Keyboard } from "swiper/modules";
-import { HiOutlineHeart, HiHeart } from "react-icons/hi";
-import { HiOutlineMapPin } from "react-icons/hi2";
-import { PiBuildings } from "react-icons/pi";
 import "swiper/css";
+import { usePublicData, formatRupees } from "../lib/usePublicData";
 
-const pools = [
-  {
-    title: "Daily Swimming",
-    img: "/images/classic-rectangle-pools1-1.jpg",
-    tag: "50 Persons",
-    price: "₹500 / adult / day · ₹400 / child / day",
-  },
-  {
-    title: "Pool Parties",
-    img: "/images/69b1dce7fe62ffb19c99850d_1773264025308-1.jpg",
-    tag: "Group package",
-    price: "₹25,000",
-    big: true,
-  },
-];
+/** Pool passes and party packages, from the admin content manager. */
+function poolCards(passes) {
+  return passes.map((pass) => pass.kind === "party"
+    ? {
+      title: pass.name,
+      img: pass.image?.url,
+      alt: pass.image?.alt || pass.name,
+      label: "Private party",
+      description: pass.description,
+      highlights: pass.highlights ?? [],
+      price: formatRupees(pass.flatPrice),
+      unit: "per party",
+    }
+    : {
+      title: pass.name,
+      img: pass.image?.url,
+      alt: pass.image?.alt || pass.name,
+      label: "Day pass",
+      description: pass.description,
+      highlights: pass.highlights ?? [],
+      price: formatRupees(pass.adultPrice),
+      unit: "per adult, per day",
+      childNote: `${formatRupees(pass.childPrice)} per child`,
+    });
+}
 
 function PoolCard({ p }) {
-  const [liked, setLiked] = useState(false);
   return (
-    <article data-reveal className="card-hover group border border-brand-border bg-white p-2">
-      <div className="px-4 pb-5 pt-[19px] sm:px-[17px]">
-        <div className="flex items-center justify-between gap-4">
-          <h3 className="font-heading text-2xl leading-9 text-brand-heading">
-            <Link
-              to="/swimming-pool"
-              className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat transition-[background-size] duration-300 hover:bg-[length:100%_1px]"
-            >
-              {p.title}
-            </Link>
-          </h3>
-          <button
-            type="button"
-            onClick={() => setLiked((v) => !v)}
-            aria-label={liked ? `Remove ${p.title} from wishlist` : `Add ${p.title} to wishlist`}
-            aria-pressed={liked}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-cream text-brand-text transition-colors hover:text-brand-dark"
-          >
-            {liked ? <HiHeart className="text-[#c97a4f]" /> : <HiOutlineHeart />}
-          </button>
-        </div>
-        <p className="mt-3 flex items-center gap-2 text-base text-brand-text">
-          <PiBuildings className="text-brand-heading" aria-hidden /> {p.tag}
-        </p>
-        <p className="mt-2 flex items-center gap-2 text-lg text-brand-text">
-          <HiOutlineMapPin className="shrink-0 text-brand-heading" aria-hidden /> Industrial Area Patratu Jharkhand - 829119
-        </p>
-      </div>
-
-      <Link to="/swimming-pool" className="relative block overflow-hidden rounded-[18px]" tabIndex={-1} aria-hidden>
-        <img
-          src={p.img}
-          alt=""
-          loading="lazy"
-          className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-105"
-        />
-        <span className="absolute bottom-[15px] left-4 flex items-baseline gap-1.5 bg-[rgba(9,9,11,0.4)] px-[17px] py-1 text-base text-white backdrop-blur-sm">
-          From <span className={p.big ? "font-heading text-2xl" : ""}>{p.price}</span>
+    <article data-reveal className="card-hover flex h-full flex-col overflow-hidden rounded-3xl border border-brand-border bg-white">
+      <Link to="/swimming-pool" tabIndex={-1} aria-hidden className="relative block aspect-[4/3] overflow-hidden bg-brand-cream">
+        {p.img && (
+          <img
+            src={p.img}
+            alt={p.alt}
+            width={800}
+            height={600}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+        )}
+        <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1 text-sm font-medium text-brand-heading">
+          {p.label}
         </span>
       </Link>
+
+      <div className="flex flex-1 flex-col gap-3 p-6">
+        <h3 className="font-heading text-2xl leading-9 text-brand-heading">
+          <Link
+            to="/swimming-pool"
+            className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat transition-[background-size] duration-300 hover:bg-[length:100%_1px]"
+          >
+            {p.title}
+          </Link>
+        </h3>
+        {p.description && <p className="line-clamp-2 text-base leading-7 text-brand-text">{p.description}</p>}
+        {p.highlights.length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {p.highlights.slice(0, 3).map((h) => (
+              <li key={h} className="rounded-full bg-brand-cream px-3 py-1 text-sm text-brand-text">{h}</li>
+            ))}
+          </ul>
+        )}
+
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-4 border-t border-brand-border pt-5">
+          <div>
+            <p className="text-sm uppercase tracking-[0.08em] text-brand-text">From</p>
+            <p className="font-heading text-3xl text-brand-heading">{p.price}</p>
+            <p className="text-sm text-brand-text">{p.unit}{p.childNote ? ` · ${p.childNote}` : ""}</p>
+          </div>
+          <Link
+            to="/swimming-pool"
+            className="inline-flex min-h-12 items-center rounded-lg bg-[#20583f] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
+          >
+            View details<span className="sr-only">: {p.title}</span>
+          </Link>
+        </div>
+      </div>
     </article>
   );
 }
 
 export default function PoolSection() {
+  const { data, loading, failed, retry } = usePublicData("/api/v1/pool");
+  const pools = data ? poolCards(data.passes) : [];
   return (
     <section id="pools" className="bg-brand-green px-4 py-24 sm:px-[15px] lg:py-[140px]">
       <div className="text-center">
@@ -81,7 +99,15 @@ export default function PoolSection() {
       </div>
 
       <div className="mx-auto mt-14 max-w-[1286px]">
-        <Swiper
+        {loading && <p role="status" className="text-center text-white">Loading pool details…</p>}
+        {failed && (
+          <div className="text-center text-white">
+            <p role="alert">Pool details are temporarily unavailable.</p>
+            <button type="button" className="mt-2 underline" onClick={retry}>Try again</button>
+          </div>
+        )}
+        {!loading && !failed && pools.length === 0 && <p className="text-center text-white">Pool details will appear here soon.</p>}
+        {pools.length > 0 && <Swiper
           modules={[A11y, Keyboard]}
           loop
           speed={1000}
@@ -96,7 +122,7 @@ export default function PoolSection() {
               <PoolCard p={p} />
             </SwiperSlide>
           ))}
-        </Swiper>
+        </Swiper>}
       </div>
     </section>
   );

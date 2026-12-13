@@ -137,71 +137,7 @@ function ReservationForm({ room }) {
   );
 }
 
-function ContactForm({ room }) {
-  const id = useId();
-  const [form, setForm] = useState({ name: "", phone: "", email: "", message: "" });
-  const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-  const onSubmit = (e) => {
-    e.preventDefault();
-    alert(
-      `Message about ${room.name}:\nName: ${form.name || "—"}\nPhone: ${form.phone || "—"}\nEmail: ${form.email || "—"}\nMessage: ${form.message || "—"}`
-    );
-  };
-  const inputs = [
-    { key: "name", type: "text", ph: "Enter your name", lbl: "Your name", Icon: PiUser, ac: "name" },
-    { key: "phone", type: "tel", ph: "Phone Number", lbl: "Phone number", Icon: PiPhone, ac: "tel" },
-    { key: "email", type: "email", ph: "Enter your email", lbl: "Email address", Icon: PiEnvelopeSimple, ac: "email" },
-  ];
-  return (
-    <form onSubmit={onSubmit} className={widget}>
-      <h2 className={widgetTitle}>Let&apos;s Connect With Us</h2>
-      <div className="mt-[26px] flex flex-col gap-3">
-        {inputs.map(({ key, type, ph, lbl, Icon, ac }) => (
-          <div key={key} className="relative">
-            <label htmlFor={`${id}-${key}`} className="sr-only">
-              {lbl}
-            </label>
-            <Icon aria-hidden className="pointer-events-none absolute left-6 top-1/2 -translate-y-1/2 text-xl text-brand-text/70" />
-            <input
-              id={`${id}-${key}`}
-              type={type}
-              autoComplete={ac}
-              required={key !== "phone"}
-              placeholder={ph}
-              value={form[key]}
-              onChange={update(key)}
-              className={`${field} pl-[60px]`}
-            />
-          </div>
-        ))}
-        <div>
-          <label htmlFor={`${id}-msg`} className="sr-only">
-            Your message
-          </label>
-          <textarea
-            id={`${id}-msg`}
-            rows={4}
-            placeholder="Write your message . . ."
-            value={form.message}
-            onChange={update("message")}
-            className={`${field} h-[170px] resize-y px-6 py-[25px]`}
-          />
-        </div>
-        <button
-          type="submit"
-          className="btn-cta group mb-[26px] mt-2 inline-flex h-14 w-fit items-center gap-3 rounded-full bg-brand-dark pl-8 pr-2 text-lg font-medium uppercase text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark"
-        >
-          <RollText>Send Message Now</RollText>
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-dark">
-            <SwapIcon icon={HiArrowUpRight} diagonal />
-          </span>
-        </button>
-      </div>
-    </form>
-  );
-}
-
-export default function RoomSidebar({ room, catalogueOnly = false }) {
+export default function RoomSidebar({ room }) {
   const info = [
     { Icon: PiPhone, label: "Customer Support", value: "+91 91539 89089", href: "tel:+919153989089" },
     { Icon: PiEnvelopeSimple, label: "Need Live Support?", value: "royallushresort@gmail.com", href: "mailto:royallushresort@gmail.com" },
@@ -217,16 +153,9 @@ export default function RoomSidebar({ room, catalogueOnly = false }) {
         </p>
       </div>
 
-      {catalogueOnly ? (
-        liveRoomSearch
-          ? <ReservationForm room={room} />
-          : <p id="booking-form" className={`${widget} scroll-mt-32`}>Contact the resort to check availability for this room.</p>
-      ) : (
-        <>
-          <ReservationForm room={room} />
-          <ContactForm room={room} />
-        </>
-      )}
+      {liveRoomSearch
+        ? <ReservationForm room={room} />
+        : <p id="booking-form" className={`${widget} scroll-mt-32`}>Contact the resort to check availability for this room.</p>}
 
       <ul className="-mt-[1px] flex flex-col gap-[17px]">
         {info.map(({ Icon, label: l, value, href }) => (

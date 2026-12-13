@@ -24,6 +24,8 @@ function toCard(room) {
     priceLabel: room.fromPrice.formatted,
     tagline: room.tagline,
     type: room.bedType,
+    maxAdults: room.maxAdults,
+    maxChildren: room.maxChildren,
   };
 }
 

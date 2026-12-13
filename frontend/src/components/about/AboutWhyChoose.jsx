@@ -38,7 +38,7 @@ export default function AboutWhyChoose() {
 
         <div>
           <p className="text-base font-medium leading-4 tracking-[0.96px] text-brand-dark">Why Choose The Royal Lush</p>
-          <h2 className="font-heading text-[48px] uppercase leading-[1.3] text-brand-heading sm:text-[64px] lg:text-[80px] lg:leading-[104px]">
+          <h2 className="whitespace-nowrap font-heading text-[clamp(36px,5vw,70px)] uppercase leading-[1.3] text-brand-heading lg:leading-[1.3]">
             Why Choose Us
           </h2>
           <p className="mt-6 text-lg leading-[30px] text-[rgba(54,38,24,0.7)] lg:mt-[50px]">

@@ -2,16 +2,7 @@ import { useState } from "react";
 import { PiHeartFill, PiHeartLight } from "react-icons/pi";
 import SectionHeading from "../SectionHeading";
 import { container } from "./shared";
-
-const packages = [
-  {
-    id: "wedding-venue",
-    title: "Wedding Venue Package (1-3 Days)",
-    price: "350,000",
-    period: "1 Day Group Package",
-    img: "/images/pexels-thevisionaryvows-32994497-scaled.jpg",
-  },
-];
+import { usePublicData, formatRupees } from "../../lib/usePublicData";
 
 function PackageCard({ pkg }) {
   const [saved, setSaved] = useState(false);
@@ -20,7 +11,7 @@ function PackageCard({ pkg }) {
       <div className="relative">
         <img
           src={pkg.img}
-          alt="Banquet lawn set for a wedding with floral centrepieces"
+          alt={pkg.alt}
           loading="lazy"
           className="aspect-[3/2] w-full object-cover"
         />
@@ -59,10 +50,27 @@ function PackageCard({ pkg }) {
 }
 
 export default function VenuePackages() {
+  const { data, loading, failed, retry } = usePublicData("/api/v1/banquet");
+  const packages = (data?.packages ?? []).map((pkg) => ({
+    id: pkg.slug,
+    title: pkg.name,
+    price: formatRupees(pkg.pricePerDay).replace("₹", ""),
+    period: pkg.description || "Per day",
+    img: pkg.image?.url,
+    alt: pkg.image?.alt ?? "",
+  }));
   return (
     <section id="banquet-packages" className="scroll-mt-24 bg-white py-20 lg:py-[140px]">
       <div className={container}>
         <SectionHeading pill eyebrow="Weddings & Celebration Venues" lines={["Make Every Celebration Special"]} />
+        {loading && <p role="status" className="mt-10 text-center">Loading packages…</p>}
+        {failed && (
+          <div className="mt-10 text-center">
+            <p role="alert">Packages are temporarily unavailable.</p>
+            <button type="button" className="mt-2 underline" onClick={retry}>Try again</button>
+          </div>
+        )}
+        {!loading && !failed && packages.length === 0 && <p className="mt-10 text-center">Packages will appear here soon.</p>}
         <div className="mt-10 grid gap-[30px] sm:grid-cols-2 lg:mt-[55px] lg:grid-cols-3">
           {packages.map((pkg) => (
             <PackageCard key={pkg.id} pkg={pkg} />

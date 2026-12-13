@@ -8,8 +8,8 @@ import RoomsPageTitle from "../components/rooms/RoomsPageTitle";
 import RoomGallery from "../components/rooms/RoomGallery";
 import RoomSidebar from "../components/rooms/RoomSidebar";
 import EscapeCard from "../components/rooms/EscapeCard";
-import { getRoomBySlug, extraEscapes, amenityIcons } from "../data/rooms";
-import { liveRoomCatalogue, useRoomCatalogue } from "../lib/useRoomCatalogue";
+import { amenityIcons } from "../data/rooms";
+import { useRoomCatalogue } from "../lib/useRoomCatalogue";
 
 const pill =
   "inline-flex h-[41px] items-center gap-2.5 rounded-full border border-brand-border bg-white px-[18px] text-lg text-brand-text transition-colors hover:border-brand-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-heading";
@@ -67,9 +67,7 @@ export default function RoomDetail() {
 
 function RelatedRooms({ room, fadeUp }) {
   const { data } = useRoomCatalogue();
-  const similar = liveRoomCatalogue
-    ? (data ?? []).filter((item) => item.slug !== room.slug).slice(0, 3)
-    : room.similar.map((slug) => getRoomBySlug(slug) || extraEscapes[slug]).filter(Boolean);
+  const similar = (data ?? []).filter((item) => item.slug !== room.slug).slice(0, 3);
 
   if (!similar.length) return null;
   return (
@@ -97,7 +95,7 @@ function RelatedRooms({ room, fadeUp }) {
 function RoomDetailContent({ slug }) {
   const { hash } = useLocation();
   const { data, loading, failed, retry } = useRoomCatalogue(slug);
-  const room = liveRoomCatalogue ? data : getRoomBySlug(slug);
+  const room = data;
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -106,7 +104,7 @@ function RoomDetailContent({ slug }) {
     return () => clearTimeout(t);
   }, [hash, room]);
 
-  if (loading || failed || (liveRoomCatalogue && !room)) {
+  if (loading || failed || !room) {
     return (
       <div className="mx-auto max-w-[1290px] px-4 py-20">
         {loading && <p role="status">Loading room details…</p>}
@@ -185,16 +183,10 @@ function RoomDetailContent({ slug }) {
               </ul>
             </motion.div>
 
-            {!liveRoomCatalogue && (
-              <motion.div {...fadeUp} className="mt-5 rounded-2xl bg-brand-cream pb-[70px] pt-[65px] text-center">
-                <p className="font-heading text-[80px] leading-[80px] text-brand-dark">0.0</p>
-                <p className="mt-[15px] text-lg leading-[30px] text-brand-text">No Review</p>
-              </motion.div>
-            )}
           </div>
 
           <aside aria-label={`${room.name} booking and details`} className="min-w-0">
-            <RoomSidebar room={room} catalogueOnly={liveRoomCatalogue} />
+            <RoomSidebar room={room} />
           </aside>
         </div>
       </div>
