@@ -2,7 +2,7 @@
 
 Node.js + TypeScript API server for The Royal Lush: rooms, swimming pool and banquet bookings, payments, notifications and the staff admin API.
 
-**Status:** Phase 3 adds a staged room search, quote and hold flow to the Phase 2 catalogue and staff inventory portal. The staff room calendar shows holds, staff-confirmed stays, and blocks. Room confirmations queue guest emails for a separate worker. Pool and events remain pending. Razorpay is scheduled for the final phase. The complete design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract is in [`../api/openapi.yaml`](../api/openapi.yaml).
+**Status:** Phase 3 adds a staged room search, quote and hold flow to the Phase 2 catalogue and staff inventory portal. The staff room calendar shows holds, staff-confirmed stays, and blocks. Room confirmations queue guest emails for a separate worker. Pool passes, pool parties, and banquet/wedding events are built on the database and staff API (see below). Online payments (Razorpay) are scheduled for the final phase. The complete design is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the endpoint contract is in [`../api/openapi.yaml`](../api/openapi.yaml).
 
 ## Local catalogue setup
 
@@ -47,6 +47,26 @@ This slice prices one room from its configured nightly rates. Confirm tax and de
 The confirmation transaction creates one outbox row per newly confirmed room stay. Earlier confirmations are left outside this queue. The worker claims a small batch, reschedules retryable failures, and records provider acceptance. A stable Resend idempotency key is used for retries, with a 12-hour ceiling from the first delivery attempt. The worker only sends reservation details and a booking reference.
 
 Configure `BOOKING_EMAIL_DATABASE_URL` with a dedicated role that has SELECT/UPDATE on `room_confirmation_emails` and SELECT on `room_confirmation_email_payloads`. The worker role needs no direct access to `room_holds` or `room_quotes`. Configure a scoped `RESEND_API_KEY`, a verified `EMAIL_FROM` address, and optionally `EMAIL_REPLY_TO`. Run `npm run email:room-confirmations` from a scheduler. The command drains up to ten jobs and exits. Use only designated test recipients in staging. Monitor the outbox for `failed` rows. The recorded `sent` state tracks provider acceptance. Inbox delivery requires a separate status integration.
+
+## Pool, events and staff operations
+
+Apply `src/db/migrations/0007_pool.sql`, `0008_events.sql` and `0009_ops_audit_payments.sql` after the staff migrations, using the migration role.
+
+Set `OPS_DATABASE_URL` to a runtime role with:
+- SELECT on `pool_products`, `pool_slots`, `pool_reservations`, `event_venues`, `event_packages`, `events`, `staff_users`
+- SELECT, INSERT, UPDATE on `pool_reservations` and `events`
+- SELECT, INSERT on `pool_slot_days` and `event_venue_days` (the per-day locks)
+- INSERT on `ops_payments` and `staff_audit_log` (the audit log is append-only: no UPDATE or DELETE)
+
+Capacity is enforced inside each write: a row lock per slot per day (`pool_slot_days`) and per venue per day (`event_venue_days`) means two staff members can never sell the last place or double-book a venue. A pool party takes the whole slot; a venue can't be booked by two tentative or confirmed events on the same day. Enquiries don't hold a venue.
+
+Routes (all staff-only; changes need the exact `STAFF_ORIGIN`):
+- `GET /api/v1/admin/pool/products`, `/pool/slots`, `GET /api/v1/admin/pool?from&days` (capacity grid)
+- `POST /api/v1/admin/pool/reservations`, `PATCH /api/v1/admin/pool/reservations/{ref}`, `POST .../{ref}/payments`
+- `GET /api/v1/admin/events/venues`, `/events/packages`, `GET /api/v1/admin/events?from&to&status&venue`
+- `POST /api/v1/admin/events`, `PATCH /api/v1/admin/events/{ref}`, `POST .../{ref}/payments`
+
+Permissions follow `admin/src/auth/roles.jsx`. Reception may sell passes and enquire about events; only managers hold venues and change events; reception, accounts and owner record payments. Still to do: guest records (contacts are stored on each booking for now), room-inventory links for event room blocks (recorded as a count only), and the admin screens calling these routes instead of sample data.
 
 ## Stack
 

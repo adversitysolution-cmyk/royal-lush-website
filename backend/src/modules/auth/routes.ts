@@ -13,20 +13,22 @@ export type StaffRoutes = {
   confirmRoomHold?: ReturnType<typeof createRoomBooking>["confirmHold"];
 };
 
-function readCookie(header: string | undefined, name: string) {
+export function readCookie(header: string | undefined, name: string) {
   const prefix = `${name}=`;
   const matches = header?.split(";").map((part) => part.trim()).filter((part) => part.startsWith(prefix));
   return matches?.length === 1 ? matches[0].slice(prefix.length) : undefined;
 }
 
-function problem(reply: FastifyReply, status: number, title: string) {
+export function problem(reply: FastifyReply, status: number, title: string, detail?: string) {
   return reply.code(status).type("application/problem+json").send({
-    type: "about:blank", title, status,
+    type: "about:blank", title, status, ...(detail ? { detail } : {}),
   });
 }
 
+export const staffCookieName = (secure: boolean) => (secure ? "__Host-rl-staff" : "rl-staff-dev");
+
 export function registerStaffRoutes(app: FastifyInstance, staff: StaffRoutes) {
-  const cookieName = staff.secureCookie ? "__Host-rl-staff" : "rl-staff-dev";
+  const cookieName = staffCookieName(staff.secureCookie);
   const cookieFlags = `Path=/; HttpOnly; SameSite=Strict${staff.secureCookie ? "; Secure" : ""}`;
   const setCookie = (value: string, seconds: number) =>
     `${cookieName}=${value}; ${cookieFlags}; Max-Age=${seconds}`;

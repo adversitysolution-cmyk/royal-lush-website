@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 import StaffCalendar from "./StaffCalendar";
+import PoolPanel from "./PoolPanel";
+import EventsPanel from "./EventsPanel";
 import { staffRequest } from "../api/staff";
 
 function SignIn({ onSignIn }) {
@@ -147,6 +149,8 @@ function StaffDashboard({ onSessionExpired, role }) {
       </dl>
       <RoomInventory onSessionExpired={onSessionExpired} />
       <StaffCalendar onSessionExpired={onSessionExpired} canConfirm={role === "manager" || role === "reception"} />
+      <PoolPanel role={role} onSessionExpired={onSessionExpired} />
+      <EventsPanel role={role} onSessionExpired={onSessionExpired} />
     </>
   );
 }
@@ -186,7 +190,7 @@ export default function StaffApp() {
   }
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-16">
+    <main className={`mx-auto px-4 py-16 ${session.user ? "max-w-6xl" : "max-w-lg"}`}>
       {session.loading && <p role="status">Checking your session…</p>}
       {session.unavailable && (
         <div className="card p-6">

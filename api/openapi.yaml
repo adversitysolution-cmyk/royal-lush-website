@@ -603,6 +603,265 @@ paths:
         "201": { description: Blocked }
         "409": { $ref: "#/components/responses/Unavailable" }
 
+  # ---------- Staff: swimming pool (added with backend phase 4) ----------
+  /admin/pool/products:
+    get:
+      tags: [Admin]
+      operationId: adminPoolProducts
+      summary: Active pool products (day passes and parties) with prices
+      security: [{ staffSession: [] }]
+      responses:
+        "200":
+          description: Products
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/PoolProduct" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /admin/pool/slots:
+    get:
+      tags: [Admin]
+      operationId: adminPoolSlots
+      summary: Active time slots and their capacity
+      security: [{ staffSession: [] }]
+      responses:
+        "200":
+          description: Slots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/PoolSlot" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /admin/pool:
+    get:
+      tags: [Admin]
+      operationId: adminPoolGrid
+      summary: Capacity grid and reservations for a window of days
+      security: [{ staffSession: [] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 31, default: 7 } }
+      responses:
+        "200":
+          description: Grid
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PoolGrid" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /admin/pool/reservations:
+    post:
+      tags: [Admin]
+      operationId: adminCreatePoolReservation
+      summary: Sell a day pass or a whole-slot party. Capacity is checked under a row lock.
+      security: [{ staffSession: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PoolReservationCreate" }
+      responses:
+        "201":
+          description: Reservation created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PoolReservation" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Unavailable" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/pool/reservations/{reference}:
+    patch:
+      tags: [Admin]
+      operationId: adminUpdatePoolReservation
+      summary: Move to another slot or day, change status or notes. Moves re-check capacity.
+      security: [{ staffSession: [] }]
+      parameters:
+        - { name: reference, in: path, required: true, schema: { type: string, pattern: "^PP-[0-9A-HJ-NP-Z]{6}$" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                visitDate: { type: string, format: date }
+                slotSlug: { type: string }
+                status: { type: string, enum: [confirmed, completed, cancelled, no_show] }
+                notes: { type: string, maxLength: 1000 }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PoolReservation" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Unavailable" }
+  /admin/pool/reservations/{reference}/payments:
+    post:
+      tags: [Admin]
+      operationId: adminRecordPoolPayment
+      summary: Record an offline payment (cash, UPI, bank transfer). Needs reception, accounts or owner.
+      security: [{ staffSession: [] }]
+      parameters:
+        - { name: reference, in: path, required: true, schema: { type: string, pattern: "^PP-[0-9A-HJ-NP-Z]{6}$" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfflinePayment" }
+      responses:
+        "200":
+          description: Updated reservation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PoolReservation" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Unavailable" }
+
+  # ---------- Staff: banquets & weddings (added with backend phase 4) ----------
+  /admin/events/venues:
+    get:
+      tags: [Admin]
+      operationId: adminEventVenues
+      summary: Active venues
+      security: [{ staffSession: [] }]
+      responses:
+        "200":
+          description: Venues
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/EventVenue" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /admin/events/packages:
+    get:
+      tags: [Admin]
+      operationId: adminEventPackages
+      summary: Active banquet and wedding packages
+      security: [{ staffSession: [] }]
+      responses:
+        "200":
+          description: Packages
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/EventPackage" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /admin/events:
+    get:
+      tags: [Admin]
+      operationId: adminListEvents
+      summary: Events in a date range, optionally filtered by status or venue
+      security: [{ staffSession: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/EventStatus" } }
+        - { name: venue, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Event" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Admin]
+      operationId: adminCreateEvent
+      summary: Create an enquiry (reception or manager) or a tentative/confirmed event (manager). Venue days are locked.
+      security: [{ staffSession: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventCreate" }
+      responses:
+        "201":
+          description: Event created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Unavailable" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/events/{reference}:
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateEvent
+      summary: Change details, dates, venue or status (manager). Status follows the agreed order.
+      security: [{ staffSession: [] }]
+      parameters:
+        - { name: reference, in: path, required: true, schema: { type: string, pattern: "^EV-[0-9A-HJ-NP-Z]{6}$" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                title: { type: string, minLength: 1, maxLength: 160 }
+                eventType: { $ref: "#/components/schemas/EventType" }
+                packageSlug: { type: string }
+                venueSlug: { type: string }
+                startDate: { type: string, format: date }
+                endDate: { type: string, format: date }
+                guestCount: { type: integer, minimum: 1, maximum: 5000 }
+                status: { $ref: "#/components/schemas/EventStatus" }
+                roomsBlocked: { type: integer, minimum: 0, maximum: 500 }
+                notes: { type: string, maxLength: 2000 }
+      responses:
+        "200":
+          description: Updated event
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Unavailable" }
+  /admin/events/{reference}/payments:
+    post:
+      tags: [Admin]
+      operationId: adminRecordEventPayment
+      summary: Record an offline payment against an event (reception, accounts or owner)
+      security: [{ staffSession: [] }]
+      parameters:
+        - { name: reference, in: path, required: true, schema: { type: string, pattern: "^EV-[0-9A-HJ-NP-Z]{6}$" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfflinePayment" }
+      responses:
+        "200":
+          description: Updated event
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Unavailable" }
+
 components:
   securitySchemes:
     staffSession:
@@ -881,19 +1140,6 @@ components:
             email: { type: string }
             contact: { type: string }
 
-    PoolProduct:
-      type: object
-      required: [slug, kind, name]
-      properties:
-        slug: { type: string, example: daily-swimming }
-        kind: { type: string, enum: [day_pass, party] }
-        name: { type: string }
-        adultPrice: { $ref: "#/components/schemas/Money" }
-        childPrice: { $ref: "#/components/schemas/Money" }
-        flatPrice: { $ref: "#/components/schemas/Money" }
-        childMaxAge: { type: integer, example: 10 }
-        capacity: { type: integer, example: 50 }
-
     EventPackage:
       type: object
       required: [slug, name, pricePerDay, depositPercent]
@@ -932,6 +1178,164 @@ components:
         subject: { type: string, maxLength: 200 }
         message: { type: string, maxLength: 4000 }
         captchaToken: { type: string }
+
+    OfflinePayment:
+      type: object
+      required: [amount, method]
+      additionalProperties: false
+      properties:
+        amount: { type: integer, minimum: 1, description: Paise }
+        method: { type: string, enum: [upi, card, netbanking, cash, bank_transfer] }
+
+    PoolProduct:
+      type: object
+      required: [slug, kind, name]
+      properties:
+        slug: { type: string }
+        kind: { type: string, enum: [day_pass, party] }
+        name: { type: string }
+        adultPrice: { oneOf: [{ $ref: "#/components/schemas/Money" }, { type: "null" }] }
+        childPrice: { oneOf: [{ $ref: "#/components/schemas/Money" }, { type: "null" }] }
+        childMaxAge: { type: [integer, "null"] }
+        flatPrice: { oneOf: [{ $ref: "#/components/schemas/Money" }, { type: "null" }] }
+
+    PoolSlot:
+      type: object
+      required: [slug, label, starts, ends, capacity]
+      properties:
+        slug: { type: string }
+        label: { type: string }
+        starts: { type: string, example: "09:00" }
+        ends: { type: string, example: "11:00" }
+        capacity: { type: integer }
+
+    PoolReservation:
+      type: object
+      required: [reference, kind, productSlug, slotSlug, visitDate, guest, total, paid, due, status]
+      properties:
+        reference: { type: string, example: PP-7K3Q9X }
+        kind: { type: string, enum: [day_pass, party] }
+        productSlug: { type: string }
+        productName: { type: string }
+        slotSlug: { type: string }
+        slotLabel: { type: string }
+        visitDate: { type: string, format: date }
+        adults: { type: integer }
+        children: { type: integer }
+        partyGuests: { type: [integer, "null"] }
+        guest: { $ref: "#/components/schemas/Guest" }
+        total: { $ref: "#/components/schemas/Money" }
+        paid: { $ref: "#/components/schemas/Money" }
+        due: { $ref: "#/components/schemas/Money" }
+        status: { type: string, enum: [confirmed, completed, cancelled, no_show] }
+        notes: { type: string }
+
+    PoolReservationCreate:
+      type: object
+      required: [productSlug, slotSlug, visitDate, guest]
+      additionalProperties: false
+      properties:
+        productSlug: { type: string }
+        slotSlug: { type: string }
+        visitDate: { type: string, format: date }
+        adults: { type: integer, minimum: 0, maximum: 500 }
+        children: { type: integer, minimum: 0, maximum: 500 }
+        partyGuests: { type: [integer, "null"], minimum: 1, maximum: 500 }
+        guest: { $ref: "#/components/schemas/Guest" }
+        notes: { type: string, maxLength: 1000 }
+        payment: { oneOf: [{ $ref: "#/components/schemas/OfflinePayment" }, { type: "null" }] }
+
+    PoolGrid:
+      type: object
+      required: [from, to, slots, dates, cells, reservations]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        slots: { type: array, items: { $ref: "#/components/schemas/PoolSlot" } }
+        dates: { type: array, items: { type: string, format: date } }
+        cells:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string, format: date }
+              slots:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    slotSlug: { type: string }
+                    capacity: { type: integer }
+                    booked: { type: integer }
+                    remaining: { type: integer }
+                    party:
+                      oneOf:
+                        - type: "null"
+                        - type: object
+                          properties:
+                            reference: { type: string }
+                            guestName: { type: string }
+                            partyGuests: { type: integer }
+                    reservations: { type: integer }
+        reservations: { type: array, items: { $ref: "#/components/schemas/PoolReservation" } }
+
+    EventVenue:
+      type: object
+      required: [slug, name, capacity]
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        capacity: { type: integer }
+
+    EventType:
+      type: string
+      enum: [wedding, reception, sangeet, corporate, birthday, other]
+
+    EventStatus:
+      type: string
+      enum: [enquiry, tentative, confirmed, completed, cancelled]
+
+    EventCreate:
+      type: object
+      required: [title, eventType, packageSlug, venueSlug, startDate, endDate, guestCount, status, client]
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 1, maxLength: 160 }
+        eventType: { $ref: "#/components/schemas/EventType" }
+        packageSlug: { type: string }
+        venueSlug: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        guestCount: { type: integer, minimum: 1, maximum: 5000 }
+        status: { $ref: "#/components/schemas/EventStatus" }
+        client: { $ref: "#/components/schemas/Guest" }
+        roomsBlocked: { type: integer, minimum: 0, maximum: 500 }
+        resources: { type: array, maxItems: 30, items: { type: string, maxLength: 120 } }
+        timeline: { type: object, additionalProperties: { type: string, maxLength: 60 } }
+        notes: { type: string, maxLength: 2000 }
+
+    Event:
+      type: object
+      required: [reference, title, eventType, status, startDate, endDate, days, guestCount, venue, package, client, total, paid, due]
+      properties:
+        reference: { type: string, example: EV-7K3Q9X }
+        title: { type: string }
+        eventType: { $ref: "#/components/schemas/EventType" }
+        status: { $ref: "#/components/schemas/EventStatus" }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        days: { type: integer }
+        guestCount: { type: integer }
+        venue: { type: object, properties: { slug: { type: string }, name: { type: string }, capacity: { type: integer } } }
+        package: { type: object, properties: { slug: { type: string }, name: { type: string } } }
+        client: { $ref: "#/components/schemas/Guest" }
+        roomsBlocked: { type: integer }
+        timeline: { type: object, additionalProperties: { type: string } }
+        resources: { type: array, items: { type: string } }
+        total: { $ref: "#/components/schemas/Money" }
+        paid: { $ref: "#/components/schemas/Money" }
+        due: { $ref: "#/components/schemas/Money" }
+        notes: { type: string }
 
     StaffUser:
       type: object
