@@ -298,10 +298,10 @@ These come straight from the analysis and decide real code paths:
 |---|---|---|
 | **1. WordPress audit** | Export accommodation types, units, rates, seasons, rules, services, taxes, payment settings and future bookings from the WordPress admin; answer §11 | Signed-off business rules document; sample data exported |
 | **2. Foundations** | `backend/` scaffold, DB + migrations, auth & roles, catalogue (rooms, amenities, images), contract tests, CI, staging deploy | Frontend reads rooms from the API on staging |
-| **3. Room bookings & payments** | Availability engine, quotes, holds, bookings, Razorpay, confirmation emails, admin booking list & calendar | End-to-end test booking paid in Razorpay test mode; concurrency test proves no double booking |
+| **3. Room bookings** | Availability, quotes, holds, booking lifecycle, confirmation emails, staff calendar | A room hold appears in the staff calendar and concurrent holds cannot reserve the same room night |
 | **4. Pool & events** | Pool passes and capacity, pool parties, event enquiries, quotes, deposits, resource locking | Wedding booking blocks its rooms; pool sells out correctly |
 | **5. Admin & content** | Rates/seasons UI, manual bookings, customers, content CMS, reports | Staff can run a day without WordPress |
-| **6. Migration & launch** | Import future reservations, parallel run comparing prices/availability with WordPress, cutover with rollback plan | Zero lost reservations; reconciliation clean for 7 days |
+| **6. Razorpay, migration & launch** | Integrate and verify Razorpay, import future reservations, compare prices and availability with WordPress, then cut over with a rollback plan | Zero lost reservations; reconciliation clean for 7 days |
 
 ## 13. How the frontend connects
 

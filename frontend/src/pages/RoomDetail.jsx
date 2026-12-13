@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Navigate, useLocation } from "react-router-dom";
+import { useParams, Link, Navigate, useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { HiOutlineHeart, HiHeart } from "react-icons/hi";
 import { PiShareNetwork, PiCheckCircleFill } from "react-icons/pi";
@@ -9,6 +9,7 @@ import RoomGallery from "../components/rooms/RoomGallery";
 import RoomSidebar from "../components/rooms/RoomSidebar";
 import EscapeCard from "../components/rooms/EscapeCard";
 import { getRoomBySlug, extraEscapes, amenityIcons } from "../data/rooms";
+import { liveRoomCatalogue, useRoomCatalogue } from "../lib/useRoomCatalogue";
 
 const pill =
   "inline-flex h-[41px] items-center gap-2.5 rounded-full border border-brand-border bg-white px-[18px] text-lg text-brand-text transition-colors hover:border-brand-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-heading";
@@ -61,19 +62,67 @@ function MetaActions({ room }) {
 
 export default function RoomDetail() {
   const { slug } = useParams();
+  return <RoomDetailContent key={slug} slug={slug} />;
+}
+
+function RelatedRooms({ room, fadeUp }) {
+  const { data } = useRoomCatalogue();
+  const similar = liveRoomCatalogue
+    ? (data ?? []).filter((item) => item.slug !== room.slug).slice(0, 3)
+    : room.similar.map((slug) => getRoomBySlug(slug) || extraEscapes[slug]).filter(Boolean);
+
+  if (!similar.length) return null;
+  return (
+    <section aria-labelledby="similar-title" className="px-4 pb-20 sm:px-6 lg:px-[15px] lg:pb-[130px]">
+      <div className="mx-auto max-w-[1290px]">
+        <hr className="border-brand-border" />
+        <h2
+          id="similar-title"
+          className="mt-16 font-heading text-[36px] leading-[1.2] text-brand-heading sm:text-5xl lg:mt-[105px] lg:text-[60px] lg:leading-[72px]"
+        >
+          Browse Similar Escape
+        </h2>
+        <ul className="mt-10 grid gap-[30px] sm:grid-cols-2 lg:mt-[60px] lg:grid-cols-3">
+          {similar.map((item, i) => (
+            <motion.li key={item.slug} {...fadeUp} transition={{ duration: 0.6, delay: i * 0.08 }}>
+              <EscapeCard item={item} />
+            </motion.li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function RoomDetailContent({ slug }) {
   const { hash } = useLocation();
-  const room = getRoomBySlug(slug);
+  const { data, loading, failed, retry } = useRoomCatalogue(slug);
+  const room = liveRoomCatalogue ? data : getRoomBySlug(slug);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (hash !== "#booking-form") return;
+    if (hash !== "#booking-form" || !room) return;
     const t = setTimeout(() => document.getElementById("booking-form")?.scrollIntoView({ block: "start", behavior: "instant" }), 50);
     return () => clearTimeout(t);
-  }, [hash, slug]);
+  }, [hash, room]);
 
+  if (loading || failed || (liveRoomCatalogue && !room)) {
+    return (
+      <div className="mx-auto max-w-[1290px] px-4 py-20">
+        {loading && <p role="status">Loading room details…</p>}
+        {failed && (
+          <>
+            <p role="alert">Room details are temporarily unavailable.</p>
+            <button type="button" onClick={retry} className="mt-3 underline">Try again</button>
+          </>
+        )}
+        {!loading && !failed && <p>This room is currently unavailable in the catalogue.</p>}
+        <Link to="/accommodations/rooms-suites" className="mt-3 block underline">Browse rooms</Link>
+      </div>
+    );
+  }
   if (!room) return <Navigate to="/accommodations/rooms-suites" replace />;
 
-  const similar = room.similar.map((s) => getRoomBySlug(s) || extraEscapes[s]).filter(Boolean);
   const half = Math.ceil(room.included.length / 2);
   const columns = [room.included.slice(0, half), room.included.slice(half)];
   const fadeUp = {
@@ -127,43 +176,30 @@ export default function RoomDetail() {
               <ul className="mt-[35px] grid gap-x-5 gap-y-[25px] sm:grid-cols-2">
                 {room.amenities.map((a) => (
                   <li key={a} className="flex items-center gap-[15px]">
-                    <img src={amenityIcons[a]} alt="" width={40} height={40} loading="lazy" className="h-10 w-10 shrink-0" />
+                    {Object.hasOwn(amenityIcons, a) && (
+                      <img src={amenityIcons[a]} alt="" width={40} height={40} loading="lazy" className="h-10 w-10 shrink-0" />
+                    )}
                     <span className="font-heading text-xl leading-[1.2] text-brand-text sm:text-2xl">{a}</span>
                   </li>
                 ))}
               </ul>
             </motion.div>
 
-            <motion.div {...fadeUp} className="mt-5 rounded-2xl bg-brand-cream pb-[70px] pt-[65px] text-center">
-              <p className="font-heading text-[80px] leading-[80px] text-brand-dark">0.0</p>
-              <p className="mt-[15px] text-lg leading-[30px] text-brand-text">No Review</p>
-            </motion.div>
+            {!liveRoomCatalogue && (
+              <motion.div {...fadeUp} className="mt-5 rounded-2xl bg-brand-cream pb-[70px] pt-[65px] text-center">
+                <p className="font-heading text-[80px] leading-[80px] text-brand-dark">0.0</p>
+                <p className="mt-[15px] text-lg leading-[30px] text-brand-text">No Review</p>
+              </motion.div>
+            )}
           </div>
 
           <aside aria-label={`${room.name} booking and details`} className="min-w-0">
-            <RoomSidebar room={room} />
+            <RoomSidebar room={room} catalogueOnly={liveRoomCatalogue} />
           </aside>
         </div>
       </div>
 
-      <section aria-labelledby="similar-title" className="px-4 pb-20 sm:px-6 lg:px-[15px] lg:pb-[130px]">
-        <div className="mx-auto max-w-[1290px]">
-          <hr className="border-brand-border" />
-          <h2
-            id="similar-title"
-            className="mt-16 font-heading text-[36px] leading-[1.2] text-brand-heading sm:text-5xl lg:mt-[105px] lg:text-[60px] lg:leading-[72px]"
-          >
-            Browse Similar Escape
-          </h2>
-          <ul className="mt-10 grid gap-[30px] sm:grid-cols-2 lg:mt-[60px] lg:grid-cols-3">
-            {similar.map((item, i) => (
-              <motion.li key={item.slug} {...fadeUp} transition={{ duration: 0.6, delay: i * 0.08 }}>
-                <EscapeCard item={item} />
-              </motion.li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <RelatedRooms room={room} fadeUp={fadeUp} />
     </>
   );
 }

@@ -22,16 +22,16 @@ export default function EscapeCard({ item }) {
                 <PiBed className="text-lg text-brand-heading" aria-hidden /> {item.type}
               </span>
             )}
-            <span className="flex items-center gap-2">
+            {item.guests && <span className="flex items-center gap-2">
               <HiOutlineUser className="text-lg text-brand-heading" aria-hidden /> {item.guests}
-            </span>
+            </span>}
           </div>
           <p className="mt-3 font-heading text-lg leading-[1.3] text-brand-text">
             {item.priceText ? (
               <span className="text-brand-text">{item.priceText}</span>
             ) : (
               <>
-                From <span className="text-2xl text-brand-heading">₹{item.price}</span>/{item.period || "Per Night"}
+                From <span className="text-2xl text-brand-heading">{item.priceLabel ?? `₹${item.price}`}</span>/{item.period || "Per Night"}
               </>
             )}
           </p>

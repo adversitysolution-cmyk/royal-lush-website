@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { HiPlay, HiX } from "react-icons/hi";
 import { HiArrowUpRight } from "react-icons/hi2";
+import { useNavigate } from "react-router-dom";
+import { liveRoomSearch, roomSearchPath } from "../lib/roomBooking";
 import { lockScroll } from "../lib/motion";
 import { RollText, SwapIcon } from "./ui/ButtonParts";
 
@@ -22,6 +24,7 @@ const fieldClass =
 const labelClass = "mb-2 block text-base font-medium uppercase text-brand-heading";
 
 export default function Hero() {
+  const navigate = useNavigate();
   const [playVideo, setPlayVideo] = useState(false);
   const [active, setActive] = useState(0);
   const [form, setForm] = useState({ checkIn: "", checkOut: "", adults: 1, children: 0 });
@@ -47,6 +50,10 @@ export default function Hero() {
   const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (liveRoomSearch) {
+      navigate(roomSearchPath(form));
+      return;
+    }
     alert(
       `Checking availability:\nCheck-in: ${form.checkIn || "—"}\nCheck-out: ${form.checkOut || "—"}\nAdults: ${form.adults}\nChildren: ${form.children}`
     );

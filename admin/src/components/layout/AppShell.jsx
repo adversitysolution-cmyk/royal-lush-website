@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   HiOutlineHome,
@@ -235,7 +235,9 @@ export default function AppShell() {
       )}
       <TopBar onMenu={() => setMobileOpen(true)} />
       <main id="main" tabIndex={-1} className="px-4 py-7 outline-none sm:px-8">
-        <Outlet />
+        <Suspense fallback={<p role="status" className="p-6">Loading page…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

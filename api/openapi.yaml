@@ -101,7 +101,7 @@ paths:
       tags: [Availability]
       operationId: createQuote
       summary: Server-calculated price for a stay, pool visit or event
-      description: The only place prices are calculated. Quotes are valid for 15 minutes.
+      description: The API calculates prices. Quotes expire after 15 minutes. The staged room API accepts one room with the configured nightly rate.
       requestBody:
         required: true
         content:
@@ -123,7 +123,7 @@ paths:
       summary: Create a booking hold from a quote
       description: |
         Re-validates availability and recalculates the price, then reserves inventory
-        for 15 minutes (status `hold`). Payment confirms it.
+        for the configured hold window (status `hold`). The staged hold flow has no payment or confirmation action.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -356,11 +356,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [email, password]
+              required: [email, password, otp]
               properties:
                 email: { type: string, format: email }
                 password: { type: string, format: password }
-                otp: { type: string, description: TOTP code when 2FA is enabled }
+                otp: { type: string, pattern: "^[0-9]{6}$", description: Current authenticator code }
       responses:
         "200":
           description: Signed in
@@ -368,6 +368,15 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/StaffUser" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429":
+          description: Sign-in throttle reached
+          headers:
+            Retry-After:
+              schema: { type: integer }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /auth/logout:
     post:
       tags: [Auth]
@@ -376,6 +385,7 @@ paths:
         - staffSession: []
       responses:
         "204": { description: Signed out }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /auth/me:
     get:
       tags: [Auth]
@@ -389,6 +399,61 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/StaffUser" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /admin/dashboard:
+    get:
+      tags: [Admin]
+      operationId: getStaffDashboard
+      security:
+        - staffSession: []
+      summary: Return room inventory counts for staff authorized to view inventory
+      responses:
+        "200":
+          description: Dashboard summary. roomInventory is null when the role lacks inventory access.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [roomInventory]
+                properties:
+                  roomInventory:
+                    type: [object, "null"]
+                    required: [total, active, maintenance]
+                    properties:
+                      total: { type: integer, minimum: 0 }
+                      active: { type: integer, minimum: 0 }
+                      maintenance: { type: integer, minimum: 0 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /admin/room-units:
+    get:
+      tags: [Admin]
+      operationId: listStaffRoomUnits
+      security:
+        - staffSession: []
+      summary: List non-retired room units for owners, managers, and reception staff
+      responses:
+        "200":
+          description: Room inventory
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [code, floor, status, roomType, roomTypeName]
+                      properties:
+                        code: { type: string }
+                        floor: { type: [string, "null"] }
+                        status: { type: string, enum: [active, maintenance] }
+                        roomType: { type: string }
+                        roomTypeName: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 
   /admin/bookings:
     get:
@@ -449,19 +514,45 @@ paths:
               schema: { $ref: "#/components/schemas/Booking" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Unavailable" }
+  /admin/bookings/{reference}/confirm:
+    post:
+      tags: [Admin]
+      operationId: confirmRoomHold
+      security:
+        - staffSession: []
+      summary: Managers and reception staff can confirm an active room hold
+      description: Preserves the allocated nights and records the confirming staff member. Payment status is unaffected.
+      parameters:
+        - $ref: "#/components/parameters/BookingReference"
+      responses:
+        "200":
+          description: Confirmed stay
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reference, status, confirmedAt]
+                properties:
+                  reference: { type: string }
+                  status: { const: confirmed }
+                  confirmedAt: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Unavailable" }
+
   /admin/calendar:
     get:
       tags: [Admin]
       operationId: adminCalendar
       security:
         - staffSession: []
-      summary: Occupancy grid of room units, pool capacity and events for a date range
+      summary: Room holds, confirmed stays, and blocks for up to 31 days
       parameters:
         - { name: from, in: query, required: true, schema: { type: string, format: date } }
         - { name: to, in: query, required: true, schema: { type: string, format: date } }
       responses:
         "200":
-          description: Calendar entries
+          description: Calendar entries for the half-open interval from (inclusive) to (exclusive)
           content:
             application/json:
               schema:
@@ -474,6 +565,7 @@ paths:
                       properties:
                         unitCode: { type: string }
                         roomType: { type: string }
+                        status: { type: string, enum: [active, maintenance] }
                         entries:
                           type: array
                           items:
@@ -481,8 +573,11 @@ paths:
                             properties:
                               from: { type: string, format: date }
                               to: { type: string, format: date }
-                              kind: { type: string, enum: [booking, hold, blocked, event] }
+                              kind: { type: string, enum: [hold, blocked, booking] }
                               reference: { type: [string, "null"] }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /admin/blocked-dates:
     post:
       tags: [Admin]
@@ -513,8 +608,8 @@ components:
     staffSession:
       type: apiKey
       in: cookie
-      name: rl_session
-      description: HTTP-only session cookie set by `POST /auth/login`. Required for /admin routes.
+      name: __Host-rl-staff
+      description: HTTP-only HTTPS session cookie set by `POST /auth/login`. Explicit loopback HTTP development uses rl-staff-dev.
 
   parameters:
     IdempotencyKey:
@@ -697,7 +792,7 @@ components:
 
     Quote:
       type: object
-      required: [id, expiresAt, lines, subtotal, taxes, total, dueNow]
+      required: [id, expiresAt, lines, subtotal, taxes, total]
       properties:
         id: { type: string }
         expiresAt: { type: string, format: date-time }
@@ -721,7 +816,7 @@ components:
               amount: { $ref: "#/components/schemas/Money" }
         total: { $ref: "#/components/schemas/Money" }
         dueNow:
-          description: Deposit or full amount payable now.
+          description: Deposit or full amount payable now once a payment policy is configured.
           $ref: "#/components/schemas/Money"
         cancellationPolicy: { type: string }
 

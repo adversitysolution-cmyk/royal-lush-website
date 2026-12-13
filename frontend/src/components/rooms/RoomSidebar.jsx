@@ -1,4 +1,6 @@
 import { useId, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { liveRoomSearch, roomSearchPath } from "../../lib/roomBooking";
 import {
   PiUserCircle,
   PiUsers,
@@ -56,11 +58,16 @@ function Attributes({ room }) {
 }
 
 function ReservationForm({ room }) {
+  const navigate = useNavigate();
   const id = useId();
   const [form, setForm] = useState({ checkIn: "", checkOut: "", adults: "1", children: "0" });
   const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const onSubmit = (e) => {
     e.preventDefault();
+    if (liveRoomSearch) {
+      navigate(roomSearchPath({ ...form, roomType: room.slug }));
+      return;
+    }
     alert(
       `Checking availability for ${room.name}:\nCheck-in: ${form.checkIn || "—"}\nCheck-out: ${form.checkOut || "—"}\nAdults: ${form.adults}${room.maxChildren > 0 ? `\nChildren: ${form.children}` : ""}`
     );
@@ -108,7 +115,7 @@ function ReservationForm({ room }) {
         {room.maxChildren > 0 && (
           <div>
             <label htmlFor={`${id}-ch`} className={label}>
-              Children <span className="text-brand-text">(below 10 years)</span>
+              Children {!liveRoomSearch && <span className="text-brand-text">(below 10 years)</span>}
             </label>
             <select id={`${id}-ch`} value={form.children} onChange={update("children")} className={`${field} ${selectBg}`}>
               {range(0, room.maxChildren).map((n) => (
@@ -194,7 +201,7 @@ function ContactForm({ room }) {
   );
 }
 
-export default function RoomSidebar({ room }) {
+export default function RoomSidebar({ room, catalogueOnly = false }) {
   const info = [
     { Icon: PiPhone, label: "Customer Support", value: "+91 91539 89089", href: "tel:+919153989089" },
     { Icon: PiEnvelopeSimple, label: "Need Live Support?", value: "royallushresort@gmail.com", href: "mailto:royallushresort@gmail.com" },
@@ -205,13 +212,21 @@ export default function RoomSidebar({ room }) {
 
       <div className={widget}>
         <p className="text-lg capitalize leading-10 text-brand-text">
-          Prices start at: <span className="font-heading text-2xl text-brand-dark">₹{room.price}</span>{" "}
+          Prices start at: <span className="font-heading text-2xl text-brand-dark">{room.priceLabel ?? `₹${room.price}`}</span>{" "}
           /per night
         </p>
       </div>
 
-      <ReservationForm room={room} />
-      <ContactForm room={room} />
+      {catalogueOnly ? (
+        liveRoomSearch
+          ? <ReservationForm room={room} />
+          : <p id="booking-form" className={`${widget} scroll-mt-32`}>Contact the resort to check availability for this room.</p>
+      ) : (
+        <>
+          <ReservationForm room={room} />
+          <ContactForm room={room} />
+        </>
+      )}
 
       <ul className="-mt-[1px] flex flex-col gap-[17px]">
         {info.map(({ Icon, label: l, value, href }) => (
@@ -229,7 +244,7 @@ export default function RoomSidebar({ room }) {
         ))}
       </ul>
 
-      <div className="-mt-1">
+      {room.tags?.length > 0 && <div className="-mt-1">
         <h2 className={widgetTitle}>Related Tags</h2>
         <ul className="mt-[17px] flex flex-wrap gap-2">
           {room.tags.map((t) => (
@@ -241,7 +256,7 @@ export default function RoomSidebar({ room }) {
             </li>
           ))}
         </ul>
-      </div>
+      </div>}
     </div>
   );
 }
