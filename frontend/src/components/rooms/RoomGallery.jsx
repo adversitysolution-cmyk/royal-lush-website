@@ -25,15 +25,16 @@ export default function RoomGallery({ images, name }) {
   return (
     <section aria-roledescription="carousel" aria-label={`${name} photos`} onKeyDown={onKeyDown}>
       <div className="relative aspect-[815/521] overflow-hidden rounded-2xl bg-brand-cream">
-        <AnimatePresence initial={false} mode="popLayout">
+        {/* Photos crossfade: the new one fades in as the old one fades out. */}
+        <AnimatePresence initial={false} mode="sync">
           <motion.img
             key={images[active]}
             src={images[active]}
             alt={`${name} — photo ${active + 1} of ${count}`}
-            initial={reduceMotion ? false : { opacity: 0, x: 40 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -40 }}
-            transition={{ duration: reduceMotion ? 0 : 0.5, ease: [0.22, 1, 0.36, 1] }}
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.7, ease: "easeInOut" }}
             className="absolute inset-0 h-full w-full object-cover"
           />
         </AnimatePresence>

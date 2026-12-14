@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { PiUserCircle, PiEnvelopeOpen, PiPhoneCall, PiNewspaper, PiArrowUpRight } from "react-icons/pi";
-import { RollText, SwapIcon } from "../ui/ButtonParts";
+import { PiUserCircle, PiEnvelopeOpen, PiPhoneCall, PiNewspaper } from "react-icons/pi";
+import { sendEnquiry } from "../../lib/enquiries";
+import Button from "../ui/Button";
 
 const empty = { name: "", email: "", phone: "", subject: "", message: "" };
 
@@ -22,17 +22,18 @@ function validate(v) {
   return e;
 }
 
-const labelClass = "mb-1.5 block text-sm font-medium uppercase tracking-[0.5px] text-brand-heading";
+const labelClass = "mb-2 block text-sm font-semibold uppercase tracking-[0.06em] text-brand-heading";
 const inputClass =
-  "w-full rounded-xl border bg-white text-lg text-brand-dark outline-none transition-colors placeholder:text-brand-text/75 focus-visible:border-brand-heading focus-visible:ring-2 focus-visible:ring-brand-heading/20";
+  "w-full rounded-2xl border bg-brand-field text-base text-brand-text outline-none transition-colors placeholder:text-brand-text/50 hover:border-brand-heading focus-visible:border-brand-heading focus-visible:ring-2 focus-visible:ring-brand-heading/20";
 
 export default function ContactForm() {
   const id = useId();
-  const reduceMotion = useReducedMotion();
   const formRef = useRef(null);
   const [values, setValues] = useState(empty);
   const [errors, setErrors] = useState({});
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [failure, setFailure] = useState("");
 
   const update = (key) => (e) => {
     const value = e.target.value;
@@ -51,9 +52,24 @@ export default function ContactForm() {
       formRef.current?.querySelector(`[name="${first}"]`)?.focus();
       return;
     }
-    // Client-side only: nothing is sent anywhere.
-    setSent(true);
-    setValues(empty);
+    setSending(true);
+    setFailure("");
+    sendEnquiry({
+      kind: "contact",
+      name: values.name.trim(),
+      email: values.email.trim(),
+      phone: values.phone.trim() || undefined,
+      subject: values.subject.trim() || undefined,
+      message: values.message.trim(),
+    }).then((result) => {
+      setSending(false);
+      if (result.ok) {
+        setSent(true);
+        setValues(empty);
+      } else {
+        setFailure(result.message);
+      }
+    });
   };
 
   const describedBy = (key) => (errors[key] ? `${id}-${key}-error` : undefined);
@@ -65,29 +81,29 @@ export default function ContactForm() {
     );
 
   return (
-    <section className="px-4 py-20 sm:px-[15px] lg:py-[140px]">
-      <motion.div
-        initial={reduceMotion ? false : { opacity: 0, y: 40 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-60px" }}
-        transition={{ duration: 0.8, ease: "easeOut" }}
-        className="mx-auto max-w-[1290px] rounded-3xl bg-[#f3f1ef] px-5 py-10 sm:p-10 lg:p-[84px]"
-      >
-        <form ref={formRef} noValidate onSubmit={handleSubmit} aria-label="Contact form">
-          <div className="grid gap-[17px] md:grid-cols-2 lg:grid-cols-[268px_268px_minmax(0,1fr)]">
+    <div className="rounded-3xl border border-brand-border bg-white p-6 shadow-[0_18px_40px_rgba(4,28,0,0.08)] sm:p-10">
+      <h2 className="font-heading text-[30px] leading-tight text-brand-heading">Send us a message</h2>
+      <p className="mt-2 text-base text-brand-text">Fields marked with * are required.</p>
+
+      {sent ? (
+        <div role="status" className="mt-8 rounded-2xl bg-brand-cream p-8 text-center">
+          <p className="font-heading text-2xl text-brand-heading">Thank you for your message.</p>
+          <p className="mt-2 text-base text-brand-text">Our team will get back to you soon.</p>
+          <button type="button" onClick={() => setSent(false)} className="mt-5 text-base font-medium text-brand-heading underline underline-offset-4">
+            Send another message
+          </button>
+        </div>
+      ) : (
+        <form ref={formRef} noValidate onSubmit={handleSubmit} aria-label="Contact form" className="mt-8">
+          <div className="grid gap-x-5 gap-y-6 md:grid-cols-2">
             {fields.map((f) => (
-              <div key={f.key} className={f.key === "phone" ? "lg:col-start-1 lg:row-start-2" : ""}>
+              <div key={f.key}>
                 <label htmlFor={`${id}-${f.key}`} className={labelClass}>
                   {f.label}
-                  {f.required && (
-                    <span aria-hidden className="text-brand-copper-text">
-                      {" "}
-                      *
-                    </span>
-                  )}
+                  {f.required && <span aria-hidden className="text-brand-copper-text"> *</span>}
                 </label>
                 <div className="relative">
-                  <f.icon aria-hidden className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-xl text-brand-text/60" />
+                  <f.icon aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl text-brand-text/55" />
                   <input
                     id={`${id}-${f.key}`}
                     name={f.key}
@@ -100,56 +116,37 @@ export default function ContactForm() {
                     placeholder={f.placeholder}
                     value={values[f.key]}
                     onChange={update(f.key)}
-                    className={`${inputClass} h-14 pl-[52px] pr-[18px] ${errors[f.key] ? "border-[#b42318]" : "border-transparent"}`}
+                    className={`${inputClass} h-14 pl-12 pr-4 ${errors[f.key] ? "border-[#b42318]" : "border-brand-border"}`}
                   />
                 </div>
                 {errorText(f.key)}
               </div>
             ))}
 
-            <div className="flex flex-col md:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1">
+            <div className="md:col-span-2">
               <label htmlFor={`${id}-message`} className={labelClass}>
-                Message
-                <span aria-hidden className="text-brand-copper-text">
-                  {" "}
-                  *
-                </span>
+                Message<span aria-hidden className="text-brand-copper-text"> *</span>
               </label>
               <textarea
                 id={`${id}-message`}
                 name="message"
                 required
-                rows={4}
+                rows={5}
                 aria-invalid={errors.message ? true : undefined}
                 aria-describedby={describedBy("message")}
-                placeholder="Enter your message..."
+                placeholder="Tell us what you need: dates, number of guests, or your event."
                 value={values.message}
                 onChange={update("message")}
-                className={`${inputClass} min-h-[129px] flex-1 resize-y p-5 ${errors.message ? "border-[#b42318]" : "border-transparent"}`}
+                className={`${inputClass} min-h-[150px] resize-y p-4 ${errors.message ? "border-[#b42318]" : "border-brand-border"}`}
               />
               {errorText("message")}
             </div>
           </div>
 
-          <div className="mt-10 flex flex-col items-center lg:mt-[45px]">
-            <button
-              type="submit"
-              className="btn-cta group relative inline-flex h-14 items-center rounded-full border border-brand-border bg-brand-dark pl-[33px] pr-[70px] text-lg font-medium uppercase text-white"
-            >
-              <RollText>Send Your Message</RollText>
-              <span
-                aria-hidden
-                className="absolute right-[7px] top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-xl text-brand-dark"
-              >
-                <SwapIcon icon={PiArrowUpRight} diagonal />
-              </span>
-            </button>
-            <p role="status" className="mt-4 text-center text-base text-brand-heading empty:mt-0">
-              {sent ? "Thank you! Your message has been received — our team will get back to you soon." : ""}
-            </p>
-          </div>
+          {failure && <p role="alert" className="mt-6 rounded-xl bg-[#fdecea] p-4 text-sm text-[#b42318]">{failure}</p>}
+          <Button type="submit" disabled={sending} block>{sending ? "Sending…" : "Send message"}</Button>
         </form>
-      </motion.div>
-    </section>
+      )}
+    </div>
   );
 }

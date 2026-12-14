@@ -4,6 +4,8 @@ import { registerStaffRoutes, type StaffRoutes } from "./modules/auth/routes.ts"
 import { registerOpsRoutes, type OpsRoutes } from "./modules/ops/routes.ts";
 import { registerFrontDesk, type FrontDeskRoutes } from "./modules/frontdesk/routes.ts";
 import { registerCms, type CmsRoutes } from "./modules/cms/routes.ts";
+import { registerEnquiries, type EnquiryRoutes } from "./modules/enquiries/routes.ts";
+import { registerOwnerDashboard, type OwnerDashboardRoutes } from "./modules/dashboard/owner.ts";
 
 import { registerRoomBooking } from "./modules/booking/routes.ts";
 import { BookingError } from "./modules/booking/rules.ts";
@@ -13,7 +15,7 @@ type BookingRoutes = { store: ReturnType<typeof createRoomBooking>; origin: stri
 
 const roomSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export function buildApp(catalogue: ReturnType<typeof createCatalogue>, staff?: StaffRoutes, booking?: BookingRoutes, ops?: OpsRoutes, frontDesk?: FrontDeskRoutes, cms?: CmsRoutes) {
+export function buildApp(catalogue: ReturnType<typeof createCatalogue>, staff?: StaffRoutes, booking?: BookingRoutes, ops?: OpsRoutes, frontDesk?: FrontDeskRoutes, cms?: CmsRoutes, enquiries?: EnquiryRoutes, dashboard?: OwnerDashboardRoutes) {
   const app = Fastify({
     disableRequestLogging: true,
     trustProxy: false,
@@ -81,6 +83,8 @@ export function buildApp(catalogue: ReturnType<typeof createCatalogue>, staff?: 
   if (ops) registerOpsRoutes(app, ops);
   if (frontDesk) registerFrontDesk(app, frontDesk);
   if (cms) registerCms(app, cms);
+  if (enquiries) registerEnquiries(app, enquiries);
+  if (dashboard) registerOwnerDashboard(app, dashboard);
 
   return app;
 }

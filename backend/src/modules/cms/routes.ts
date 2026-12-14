@@ -7,6 +7,7 @@ export type CmsRoutes = {
   origin: string;
   currentUser: (request: FastifyRequest) => Promise<StaffUser | null>;
   store: CmsStore;
+  uploadImage?: (section: string, contentType: string, base64: string) => Promise<{ ok: true; url: string } | { ok: false; error: { statusCode: number; title: string; detail?: string } }>;
 };
 
 /** Content (names, photos, descriptions, pool and banquet details) is for the owner and content editors. */
@@ -220,4 +221,27 @@ export function registerCms(app: FastifyInstance, cms: CmsRoutes) {
       return fail(reply, error);
     }
   });
+
+  // Photo upload: owner and content editors. The file is checked as a real image before it is stored.
+  if (cms.uploadImage) {
+    app.post<{ Body: { section: string; contentType: string; data: string } }>("/api/v1/admin/cms/uploads", {
+      bodyLimit: 6 * 1024 * 1024,
+      schema: {
+        body: {
+          type: "object", required: ["section", "contentType", "data"], additionalProperties: false,
+          properties: {
+            section: { type: "string", enum: ["rooms", "pool", "banquet", "gallery"] },
+            contentType: { type: "string", enum: ["image/jpeg", "image/png", "image/webp"] },
+            data: { type: "string", minLength: 4, maxLength: 6 * 1024 * 1024 },
+          },
+        },
+      },
+    }, async (request, reply) => {
+      const user = await allow(request, reply, canEditContent);
+      if (!user) return reply;
+      const result = await cms.uploadImage!(request.body.section, request.body.contentType, request.body.data);
+      if (!result.ok) return problem(reply, result.error.statusCode, result.error.title, result.error.detail);
+      return noStore(reply).code(201).send({ url: result.url });
+    });
+  }
 }

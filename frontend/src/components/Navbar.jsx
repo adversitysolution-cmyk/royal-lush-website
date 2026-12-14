@@ -4,13 +4,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import { HiX } from "react-icons/hi";
 import { lockScroll } from "../lib/motion";
 import { HiChevronDown, HiBars3BottomRight, HiOutlineEnvelope, HiOutlinePhone } from "react-icons/hi2";
-import { RollText } from "./ui/ButtonParts";
+import { PRIMARY_PHONE, CONTACT } from "../data/contact";
+import Button from "./ui/Button";
 
 const navLinks = [
   { label: "Home", to: "/" },
   {
     label: "Accommodations",
-    to: "/accommodations/rooms-suites",
+    to: "/accommodations",
     children: [
       { label: "Rooms & Suites", to: "/accommodations/rooms-suites" },
       { label: "Banquet & Wedding", to: "/banquet-wedding" },
@@ -25,6 +26,7 @@ const sidebarImages = ["/images/sidebar-01.png", "/images/sidebar-02.png", "/ima
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const { pathname } = useLocation();
   // The drawer remembers which page it was opened on, so navigating closes it.
   const [openOn, setOpenOn] = useState(null);
@@ -34,7 +36,15 @@ export default function Navbar() {
   const menuButtonRef = useRef(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 100);
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 40);
+      // Hide while reading downwards, show again as soon as the visitor scrolls back up.
+      if (y > 120 && y > lastY + 4) setHidden(true);
+      else if (y < lastY - 4 || y <= 120) setHidden(false);
+      lastY = y;
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
@@ -59,7 +69,8 @@ export default function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-50 bg-white transition-shadow duration-300 ${scrolled ? "shadow-[0_8px_30px_rgba(4,28,0,0.08)]" : ""}`}
+      inert={hidden && !open ? true : undefined}
+      className={`sticky top-0 z-50 bg-white transition-[transform,box-shadow] duration-300 motion-reduce:transition-none ${scrolled ? "shadow-[0_8px_30px_rgba(4,28,0,0.08)]" : ""} ${hidden && !open ? "-translate-y-full" : "translate-y-0"}`}
     >
       <div className="mx-auto flex h-[84px] max-w-[1392px] items-center justify-between px-4 sm:px-6 lg:h-[100px]">
         <Link to="/" className="shrink-0 transition-opacity hover:opacity-80" aria-label="The Royal Lush home">
@@ -99,17 +110,12 @@ export default function Navbar() {
 
         <div className="flex items-center gap-3 lg:gap-4">
           <a
-            href="tel:+919153989089"
+            href={`tel:${PRIMARY_PHONE.tel}`}
             className="hidden border-b border-brand-heading pb-1 text-[15px] text-brand-heading xl:mr-4 xl:inline-block"
           >
-            +91 9153989089
+            {PRIMARY_PHONE.display}
           </a>
-          <Link
-            to="/accommodations/rooms-suites"
-            className="btn-cta hidden h-14 items-center rounded-full bg-brand-dark px-[22px] text-lg font-medium tracking-[0.96px] text-white sm:inline-flex"
-          >
-            <RollText>BOOK NOW</RollText>
-          </Link>
+          <div className="hidden sm:block"><Button as={Link} to="/accommodations/rooms-suites" arrow={false}>Book now</Button></div>
           <button
             ref={menuButtonRef}
             type="button"
@@ -158,9 +164,17 @@ export default function Navbar() {
               </div>
 
               <nav aria-label="Mobile" className="mt-10 lg:hidden">
-                <ul className="flex flex-col gap-4">
+                <motion.ul
+                  className="flex flex-col gap-4"
+                  initial="hidden"
+                  animate="show"
+                  variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05, delayChildren: 0.15 } } }}
+                >
                   {navLinks.map((link) => (
-                    <li key={link.label}>
+                    <motion.li
+                      key={link.label}
+                      variants={{ hidden: { opacity: 0, x: 12 }, show: { opacity: 1, x: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } } }}
+                    >
                       <NavLink to={link.to} end className="font-heading text-2xl">
                         {link.label}
                       </NavLink>
@@ -175,9 +189,9 @@ export default function Navbar() {
                           ))}
                         </ul>
                       )}
-                    </li>
+                    </motion.li>
                   ))}
-                </ul>
+                </motion.ul>
               </nav>
 
               <h4 className="mt-10 font-heading text-[28px] leading-tight">Reserve Your Stay at The Royal Lush</h4>
@@ -200,8 +214,8 @@ export default function Navbar() {
                   </span>
                   <span>
                     <span className="block text-sm text-white/60">Need Live Support?</span>
-                    <a href="mailto:royallushresort@gmail.com" className="hover:underline">
-                      royallushresort@gmail.com
+                    <a href={`mailto:${CONTACT.email}`} className="hover:underline">
+                      {CONTACT.email}
                     </a>
                   </span>
                 </li>
@@ -211,8 +225,8 @@ export default function Navbar() {
                   </span>
                   <span>
                     <span className="block text-sm text-white/60">Customer Support?</span>
-                    <a href="tel:+919153989089" className="hover:underline">
-                      +91 91539 89089
+                    <a href={`tel:${PRIMARY_PHONE.tel}`} className="hover:underline">
+                      {PRIMARY_PHONE.display}
                     </a>
                   </span>
                 </li>

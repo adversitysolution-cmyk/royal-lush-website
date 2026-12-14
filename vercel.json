@@ -5,7 +5,190 @@
   "buildCommand": "npm run build --prefix frontend",
   "outputDirectory": "frontend/dist",
   "rewrites": [
-    { "source": "/api/v1/:path*", "destination": "https://royal-lush-api.vercel.app/api/v1/:path*" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/api/v1/:path*",
+      "destination": "https://royal-lush-api.vercel.app/api/v1/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/about-us",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/about-us/",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/about-us-02",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/about-us-02/",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/about-us-03",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/about-us-03/",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/about-us-04",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/about-us-04/",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/contact/",
+      "destination": "/contact",
+      "permanent": true
+    },
+    {
+      "source": "/contact-2",
+      "destination": "/contact",
+      "permanent": true
+    },
+    {
+      "source": "/contact-2/",
+      "destination": "/contact",
+      "permanent": true
+    },
+    {
+      "source": "/contact-3",
+      "destination": "/contact",
+      "permanent": true
+    },
+    {
+      "source": "/contact-3/",
+      "destination": "/contact",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation",
+      "destination": "/accommodations",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation/",
+      "destination": "/accommodations",
+      "permanent": true
+    },
+    {
+      "source": "/accommodations/",
+      "destination": "/accommodations",
+      "permanent": true
+    },
+    {
+      "source": "/accommodations/rooms-suites/",
+      "destination": "/accommodations/rooms-suites",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation/suite-room-sewa",
+      "destination": "/accommodation/suite-room",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation/suite-room-sewa/",
+      "destination": "/accommodation/suite-room",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation/delux-room-services",
+      "destination": "/accommodation/deluxe-room",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation/delux-room-services/",
+      "destination": "/accommodation/deluxe-room",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation/dormitory-room-retreat",
+      "destination": "/accommodation/dormitory-room",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation/dormitory-room-retreat/",
+      "destination": "/accommodation/dormitory-room",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation/pool-parties",
+      "destination": "/swimming-pool",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation/pool-parties/",
+      "destination": "/swimming-pool",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation/daily-swimming-charges",
+      "destination": "/swimming-pool",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation/daily-swimming-charges/",
+      "destination": "/swimming-pool",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation/package-1",
+      "destination": "/banquet-wedding",
+      "permanent": true
+    },
+    {
+      "source": "/accommodation/package-1/",
+      "destination": "/banquet-wedding",
+      "permanent": true
+    },
+    {
+      "source": "/banquet-wedding/",
+      "destination": "/banquet-wedding",
+      "permanent": true
+    },
+    {
+      "source": "/swimming-pool/",
+      "destination": "/swimming-pool",
+      "permanent": true
+    },
+    {
+      "source": "/privacy-policy/",
+      "destination": "/privacy-policy",
+      "permanent": true
+    },
+    {
+      "source": "/terms-conditions/",
+      "destination": "/terms-conditions",
+      "permanent": true
+    },
+    {
+      "source": "/search-availability",
+      "destination": "/accommodations/rooms-suites",
+      "permanent": true
+    },
+    {
+      "source": "/search-availability/",
+      "destination": "/accommodations/rooms-suites",
+      "permanent": true
+    }
   ]
 }

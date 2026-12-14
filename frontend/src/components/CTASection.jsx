@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
-import { HiChevronRight } from "react-icons/hi2";
-import { RollText, SwapIcon } from "./ui/ButtonParts";
+import Button from "./ui/Button";
 
 export default function CTASection() {
   return (
@@ -36,15 +35,7 @@ export default function CTASection() {
           Experience comfort, warm hospitality and a relaxing atmosphere at The Royal Lush. Plan your stay with us and
           make every moment truly memorable.
         </p>
-        <Link
-          to="/accommodations/rooms-suites"
-          className="btn-expand group mt-11 inline-flex h-14 items-center gap-4 rounded-full bg-brand-dark pl-2 pr-[30px] text-lg font-medium text-white"
-        >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-dark">
-              <SwapIcon icon={HiChevronRight} />
-            </span>
-            <RollText>BOOK YOUR STAY</RollText>
-        </Link>
+        <Button as={Link} to="/accommodations/rooms-suites" className="mt-11">Book your stay</Button>
       </div>
     </section>
   );

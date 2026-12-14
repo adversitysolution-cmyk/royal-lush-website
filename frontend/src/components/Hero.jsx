@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { HiPlay, HiX } from "react-icons/hi";
-import { HiArrowUpRight } from "react-icons/hi2";
 import { useNavigate } from "react-router-dom";
 import { liveRoomSearch, roomSearchPath } from "../lib/roomBooking";
 import { lockScroll } from "../lib/motion";
-import { RollText, SwapIcon } from "./ui/ButtonParts";
+import DatePicker from "./ui/DatePicker";
+import GuestStepper from "./ui/GuestStepper";
+import Button from "./ui/Button";
+
+const todayISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 const slides = [
   "/images/The-Royal-Lush-at-Sunset-1.png",
@@ -19,9 +25,6 @@ const heroIcons = [
   { src: "/images/hotel-reservation-hero-plane.png", w: 51 },
 ];
 
-const fieldClass =
-  "h-14 w-full rounded-full border border-brand-border bg-brand-field px-[22px] text-base text-brand-text outline-none transition-colors focus-visible:border-brand-heading focus-visible:ring-2 focus-visible:ring-brand-heading/20";
-const labelClass = "mb-2 block text-base font-medium uppercase text-brand-heading";
 
 export default function Hero() {
   const navigate = useNavigate();
@@ -47,8 +50,7 @@ export default function Hero() {
     };
   }, [playVideo]);
 
-  const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-  const handleSubmit = (e) => {
+    const handleSubmit = (e) => {
     e.preventDefault();
     if (liveRoomSearch) {
       navigate(roomSearchPath(form));
@@ -60,9 +62,15 @@ export default function Hero() {
   };
 
   return (
-    <section id="home" className="relative overflow-hidden bg-brand-dark lg:min-h-[1043px]">
+    <section id="home" className="relative overflow-x-clip bg-brand-dark lg:min-h-[1043px]">
       {/* Sliding background */}
       <div className="absolute inset-x-0 -top-[10%] bottom-0" aria-hidden data-parallax-hero>
+        <motion.div
+          initial={reduceMotion ? false : { scale: 1.06 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 1.8, ease: [0.22, 1, 0.36, 1] }}
+          className="h-full"
+        >
         <div
           className="flex h-full transition-transform duration-[1200ms] ease-[cubic-bezier(0.65,0,0.35,1)]"
           style={{ width: `${slides.length * 100}%`, transform: `translateX(-${(active * 100) / slides.length}%)` }}
@@ -75,6 +83,7 @@ export default function Hero() {
             />
           ))}
         </div>
+        </motion.div>
         <div className="absolute inset-0 bg-black/[0.23]" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/35 via-transparent to-transparent lg:hidden" />
       </div>
@@ -147,55 +156,39 @@ export default function Hero() {
             transition={{ duration: 0.8, delay: 0.35 }}
             className="mt-[52px] scroll-mt-32 rounded-3xl bg-white px-[30px] pb-8 pt-[37px]"
           >
-            <h2 className="text-center font-heading text-[32px] leading-[42px] text-brand-heading">Reserve Your Stay</h2>
-            <div className="mt-3.5 grid grid-cols-2 items-end gap-x-[11px] gap-y-6 lg:gap-y-11">
-              <label className="block">
-                <span className={labelClass}>Check-in *</span>
-                <input type="date" required value={form.checkIn} onChange={update("checkIn")} className={fieldClass} />
-              </label>
-              <label className="block">
-                <span className={labelClass}>Check-out *</span>
-                <input
-                  type="date"
-                  required
-                  min={form.checkIn || undefined}
-                  value={form.checkOut}
-                  onChange={update("checkOut")}
-                  className={fieldClass}
-                />
-              </label>
-              <label className="block">
-                <span className={labelClass}>Adults</span>
-                <select value={form.adults} onChange={update("adults")} className={`${fieldClass} appearance-none text-lg`}>
-                  {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className={labelClass}>Children below 10 years</span>
-                <select value={form.children} onChange={update("children")} className={`${fieldClass} appearance-none text-lg`}>
-                  {Array.from({ length: 21 }, (_, i) => i).map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <h2 className="font-heading text-[30px] leading-tight text-brand-heading">Reserve your stay</h2>
+            <p className="mt-1.5 text-sm text-brand-text/70">Pick your dates and guests to see available rooms.</p>
+
+            <div className="relative mt-6 grid gap-4 sm:grid-cols-2">
+              <DatePicker
+                label="Check-in"
+                required
+                value={form.checkIn}
+                min={todayISO()}
+                onChange={(checkIn) => setForm((f) => ({ ...f, checkIn, checkOut: f.checkOut && f.checkOut <= checkIn ? "" : f.checkOut }))}
+              />
+              <DatePicker
+                label="Check-out"
+                required
+                value={form.checkOut}
+                min={form.checkIn || todayISO()}
+                onChange={(checkOut) => setForm((f) => ({ ...f, checkOut }))}
+              />
             </div>
-            <div className="mt-5 flex justify-center">
-              <button
-                type="submit"
-                className="btn-cta group inline-flex h-14 items-center gap-3 rounded-full bg-brand-dark pl-8 pr-2 text-lg font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-heading"
-              >
-                <RollText>CHECK AVAILABILITY</RollText>
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-dark">
-                  <SwapIcon icon={HiArrowUpRight} diagonal />
-                </span>
-              </button>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <GuestStepper label="Adults" value={form.adults} min={1} max={30} onChange={(adults) => setForm((f) => ({ ...f, adults }))} />
+              <GuestStepper
+                label="Children"
+                hint="Below 10 years"
+                value={form.children}
+                min={0}
+                max={20}
+                onChange={(children) => setForm((f) => ({ ...f, children }))}
+              />
             </div>
+
+            <Button type="submit" block className="mt-6">Check availability</Button>
           </motion.form>
         </div>
       </div>

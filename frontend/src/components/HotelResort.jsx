@@ -1,8 +1,11 @@
 import { Link } from "react-router-dom";
-import { HiChevronRight } from "react-icons/hi2";
+
 import { PiBed, PiCoffee, PiUmbrellaLight } from "react-icons/pi";
 import { RevealText } from "./SectionHeading";
-import { RollText, SwapIcon } from "./ui/ButtonParts";
+import { SwapIcon } from "./ui/ButtonParts";
+import { HiChevronRight } from "react-icons/hi2";
+
+import Button from "./ui/Button";
 
 export default function HotelResort() {
   return (
@@ -67,15 +70,7 @@ export default function HotelResort() {
             From relaxing getaways to memorable family gatherings, The Royal Lush offers a welcoming setting for comfort,
             connection, and unforgettable moments.
           </p>
-          <Link
-            to="/about"
-            className="btn-expand group mt-11 inline-flex h-14 items-center gap-4 rounded-full bg-brand-dark pl-2 pr-[30px] text-lg font-medium text-white"
-          >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-dark">
-              <SwapIcon icon={HiChevronRight} />
-            </span>
-            <RollText>DISCOVER MORE</RollText>
-          </Link>
+          <Button as={Link} to="/about" className="mt-11">Discover more</Button>
         </div>
       </div>
     </section>

@@ -1,57 +1,49 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { A11y, Keyboard } from "swiper/modules";
-import { HiOutlineHeart, HiHeart } from "react-icons/hi";
-import { HiOutlineUser, HiChevronRight } from "react-icons/hi2";
+import { HiOutlineUser } from "react-icons/hi2";
 import { PiBed } from "react-icons/pi";
 import "swiper/css";
 import { useRoomCatalogue } from "../lib/useRoomCatalogue";
 import SectionHeading from "./SectionHeading";
-import { SwapIcon } from "./ui/ButtonParts";
+import Button from "./ui/Button";
 
+const guestsLabel = (room) =>
+  room.maxChildren ? `Up to ${room.maxAdults} adults · ${room.maxChildren} child` : `Up to ${room.maxAdults} ${room.maxAdults === 1 ? "guest" : "adults"}`;
 
+/** Room card: photo first with the price on it, then the room facts, then one clear action. */
 export function RoomCard({ room }) {
-  const [liked, setLiked] = useState(false);
   const href = `/accommodation/${room.slug}`;
   return (
-    <article data-reveal className="card-hover group flex h-full flex-col rounded-3xl border border-brand-border bg-white p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-5 text-base text-brand-text">
-            {room.type && <span className="flex items-center gap-2">
-              <PiBed className="text-lg text-brand-heading" aria-hidden /> {room.type}
-            </span>}
-            {room.guests && <span className="flex items-center gap-2">
-              <HiOutlineUser className="text-lg text-brand-heading" aria-hidden /> {room.guests}
-            </span>}
-          </div>
-          <p className="mt-3 font-heading text-lg text-brand-text">
-            From <span className="text-2xl text-brand-heading">{room.priceLabel ?? `₹${room.price}`}</span> / Per Night
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setLiked((v) => !v)}
-          aria-label={liked ? `Remove ${room.name} from wishlist` : `Add ${room.name} to wishlist`}
-          aria-pressed={liked}
-          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(201,122,79,0.1)] text-[23px] text-brand-dark transition-colors hover:bg-[rgba(201,122,79,0.2)]"
-        >
-          {liked ? <HiHeart className="text-[#c97a4f]" /> : <HiOutlineHeart />}
-        </button>
-      </div>
-
-      <Link to={href} className="mt-6 block overflow-hidden rounded-xl" tabIndex={-1} aria-hidden>
+    <article
+      data-reveal
+      className="card-hover group flex h-full flex-col overflow-hidden rounded-3xl border border-brand-border bg-white shadow-[0_10px_30px_rgba(4,28,0,0.06)]"
+    >
+      <Link to={href} tabIndex={-1} aria-hidden className="relative block aspect-[4/3] overflow-hidden bg-brand-cream">
         <img
           src={room.cover}
           alt=""
           loading="lazy"
-          className="h-[224px] w-full object-cover transition-transform duration-700 group-hover:scale-105"
+          decoding="async"
+          width={1000}
+          height={750}
+          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/55 to-transparent" aria-hidden />
+        {room.type && (
+          <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1 text-sm font-medium text-brand-heading">
+            {room.type}
+          </span>
+        )}
+        <p className="absolute bottom-4 left-4 rounded-xl bg-white px-3.5 py-2 text-brand-dark shadow-sm">
+          <span className="block text-xs uppercase tracking-[0.08em] text-brand-text">From</span>
+          <span className="font-heading text-2xl leading-none">{room.priceLabel}</span>
+          <span className="ml-1 text-sm text-brand-text">/ night</span>
+        </p>
       </Link>
 
-      <div className="mt-5 flex flex-1 flex-col rounded-xl bg-gradient-to-b from-brand-cream to-[#f9f4ef]/40 p-6">
-        <h3 className="font-heading text-2xl leading-9 text-brand-heading">
+      <div className="flex flex-1 flex-col gap-4 p-6">
+        <h3 className="font-heading text-[28px] leading-tight text-brand-heading">
           <Link
             to={href}
             className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat transition-[background-size] duration-300 hover:bg-[length:100%_1px]"
@@ -59,16 +51,22 @@ export function RoomCard({ room }) {
             {room.name}
           </Link>
         </h3>
-        <p className="mt-1 line-clamp-3 text-base leading-[26.5px] text-brand-text">
-          {room.tagline} {room.desc}
-        </p>
-        <Link
-          to={href}
-          className="link-arrow mt-3 inline-flex w-fit items-center gap-1.5 text-base font-medium uppercase text-brand-heading hover:text-brand-copper-text"
-        >
-          Explore now <SwapIcon icon={HiChevronRight} className="text-sm" />
-          <span className="sr-only">: {room.name}</span>
-        </Link>
+        {room.tagline && <p className="line-clamp-2 text-base leading-7 text-brand-text">{room.tagline}</p>}
+
+        <ul className="grid grid-cols-2 gap-3 border-y border-brand-border py-4 text-sm text-brand-text">
+          <li className="flex items-center gap-2">
+            <HiOutlineUser aria-hidden className="shrink-0 text-lg text-brand-heading" />
+            <span>{guestsLabel(room)}</span>
+          </li>
+          {room.type && (
+            <li className="flex items-center gap-2">
+              <PiBed aria-hidden className="shrink-0 text-lg text-brand-heading" />
+              <span>{room.type}</span>
+            </li>
+          )}
+        </ul>
+
+        <Button as={Link} to={href} block className="mt-auto">View details</Button>
       </div>
     </article>
   );
@@ -96,22 +94,27 @@ export default function RoomsSection() {
           </div>
         )}
         {!loading && !failed && homeRooms.length === 0 && <p className="mt-8">No rooms are currently listed.</p>}
-        {homeRooms.length > 0 && <Swiper
-          modules={[A11y, Keyboard]}
-          loop={homeRooms.length > 1}
-          speed={1000}
-          spaceBetween={30}
-          slidesPerView={1}
-          keyboard={{ enabled: true, onlyInViewport: true }}
-          breakpoints={{ 576: { slidesPerView: 2 }, 1200: { slidesPerView: 3 } }}
-          className="!-mb-10 mt-11 !px-1 !pb-10 !pt-3"
-        >
-          {(homeRooms.length > 1 ? [...homeRooms, ...homeRooms] : homeRooms).map((room, i) => (
-            <SwiperSlide key={`${room.slug}-${i}`} className="!h-auto">
-              <RoomCard room={room} />
-            </SwiperSlide>
-          ))}
-        </Swiper>}
+
+        {homeRooms.length > 0 && (
+          <Swiper
+            modules={[A11y, Keyboard]}
+            loop={homeRooms.length > 3}
+            speed={700}
+            spaceBetween={24}
+            slidesPerView={1.15}
+            grabCursor
+            keyboard={{ enabled: true, onlyInViewport: true }}
+            breakpoints={{ 640: { slidesPerView: 2.1 }, 1100: { slidesPerView: 3 } }}
+            a11y={{ slideLabelMessage: "{{index}} / {{slidesLength}}" }}
+            className="mt-10 !overflow-visible !pb-4"
+          >
+            {homeRooms.map((room) => (
+              <SwiperSlide key={room.slug} className="!h-auto">
+                <RoomCard room={room} />
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        )}
       </div>
     </section>
   );

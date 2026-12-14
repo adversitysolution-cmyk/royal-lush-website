@@ -13,6 +13,51 @@ const parsePhotos = (text) => lines(text).map((line) => {
   return { url: url.trim(), alt: alt.join("|").trim() };
 });
 
+/** Chooses a photo from this computer, uploads it, and passes back its web address. */
+function PhotoUpload({ section, onUploaded }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function pick(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setMessage("");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setMessage("Choose a JPG, PNG or WebP photo.");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setMessage("Choose a photo under 4 MB.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const { url } = await staffRequest("/admin/cms/uploads", { method: "POST", body: { section, contentType: file.type, data } });
+      onUploaded(url);
+      setMessage("Photo uploaded. Save to publish it.");
+    } catch (error) {
+      setMessage(error.detail || error.title || "The photo could not be uploaded.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+      <label className="cursor-pointer rounded-lg border border-line px-3 py-2 hover:border-forest-800">
+        {busy ? "Uploading…" : "Upload a photo"}
+        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={pick} />
+      </label>
+      {message && <span role="status" className="text-muted">{message}</span>}
+    </div>
+  );
+}
+
 function Field({ label, children, hint }) {
   return (
     <label className="block text-sm">
@@ -89,6 +134,7 @@ function RoomEditor({ room, onSaved }) {
       <div className="sm:col-span-2"><Field label="Included (one per line)"><textarea className={input} rows={4} value={form.included} onChange={set("included")} /></Field></div>
       <div className="sm:col-span-2"><Field label="Amenities (one per line)"><textarea className={input} rows={3} value={form.amenities} onChange={set("amenities")} /></Field></div>
       <Field label="Cover photo address (https)"><input className={input} value={form.coverImageUrl} onChange={set("coverImageUrl")} /></Field>
+      <PhotoUpload section="rooms" onUploaded={(url) => setForm((f) => ({ ...f, coverImageUrl: url }))} />
       <Field label="Cover photo description"><input className={input} value={form.coverImageAlt} onChange={set("coverImageAlt")} /></Field>
       <div className="sm:col-span-2"><Field label="Gallery photos" hint="One per line: address | description. Addresses must start with https://.">
         <textarea className={input} rows={4} value={form.photos} onChange={set("photos")} />
@@ -181,6 +227,7 @@ function PoolEditor({ product, onSaved }) {
       <div className="sm:col-span-2"><Field label="Description"><textarea className={input} rows={3} value={form.description} onChange={set("description")} /></Field></div>
       <div className="sm:col-span-2"><Field label="Highlights (one per line)"><textarea className={input} rows={3} value={form.highlights} onChange={set("highlights")} /></Field></div>
       <Field label="Photo address (https)"><input className={input} value={form.imageUrl} onChange={set("imageUrl")} /></Field>
+      <PhotoUpload section="pool" onUploaded={(url) => setForm((f) => ({ ...f, imageUrl: url }))} />
       <Field label="Photo description"><input className={input} value={form.imageAlt} onChange={set("imageAlt")} /></Field>
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.isActive} onChange={set("isActive")} /> Show on the website</label>
       <div className="sm:col-span-2"><SaveBar busy={busy} message={message} onSave={() => save()} /></div>
@@ -201,6 +248,7 @@ function VenueEditor({ venue, onSaved }) {
       <Field label="Capacity (guests)"><input className={input} type="number" min="1" value={form.capacity} onChange={set("capacity")} /></Field>
       <div className="sm:col-span-2"><Field label="Description"><textarea className={input} rows={3} value={form.description} onChange={set("description")} /></Field></div>
       <Field label="Photo address (https)"><input className={input} value={form.imageUrl} onChange={set("imageUrl")} /></Field>
+      <PhotoUpload section="banquet" onUploaded={(url) => setForm((f) => ({ ...f, imageUrl: url }))} />
       <Field label="Photo description"><input className={input} value={form.imageAlt} onChange={set("imageAlt")} /></Field>
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.isActive} onChange={set("isActive")} /> Show on the website</label>
       <div className="sm:col-span-2"><SaveBar busy={busy} message={message} onSave={() => save()} /></div>
@@ -235,6 +283,7 @@ function PackageEditor({ pkg, onSaved }) {
       <div className="sm:col-span-2"><Field label="Description"><textarea className={input} rows={3} value={form.description} onChange={set("description")} /></Field></div>
       <div className="sm:col-span-2"><Field label="Included (one per line)"><textarea className={input} rows={4} value={form.inclusions} onChange={set("inclusions")} /></Field></div>
       <Field label="Photo address (https)"><input className={input} value={form.imageUrl} onChange={set("imageUrl")} /></Field>
+      <PhotoUpload section="banquet" onUploaded={(url) => setForm((f) => ({ ...f, imageUrl: url }))} />
       <Field label="Photo description"><input className={input} value={form.imageAlt} onChange={set("imageAlt")} /></Field>
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.isActive} onChange={set("isActive")} /> Show on the website</label>
       <div className="sm:col-span-2"><SaveBar busy={busy} message={message} onSave={() => save()} /></div>
@@ -249,9 +298,10 @@ function GalleryEditor({ section, images, onSaved }) {
   }), onSaved);
   return (
     <div>
-      <Field label="Photos (one per line: address | description)" hint="Addresses must start with https://. Uploads come later.">
+      <Field label="Photos (one per line: address | description)" hint="Addresses must start with https://.">
         <textarea className={input} rows={5} value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
+      <PhotoUpload section="gallery" onUploaded={(url) => setText((t) => (t.trim() ? `${t.trim()}\n${url} | ` : `${url} | `))} />
       <SaveBar busy={busy} message={message} onSave={() => save()} />
     </div>
   );

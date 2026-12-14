@@ -4,6 +4,8 @@ import StaffCalendar from "./StaffCalendar";
 import PoolPanel from "./PoolPanel";
 import EventsPanel from "./EventsPanel";
 import FrontDesk from "./FrontDesk";
+import OwnerDashboard from "./OwnerDashboard";
+import EnquiriesPanel from "./EnquiriesPanel";
 import CmsPanel from "./CmsPanel";
 import { staffRequest } from "../api/staff";
 
@@ -101,7 +103,7 @@ function RoomInventory({ onSessionExpired }) {
   );
 }
 
-function StaffDashboard({ onSessionExpired, role }) {
+function StaffDashboard({ onSessionExpired, role, user }) {
   const [dashboard, setDashboard] = useState({ loading: true });
   const [attempt, setAttempt] = useState(0);
 
@@ -149,8 +151,10 @@ function StaffDashboard({ onSessionExpired, role }) {
           </div>
         ))}
       </dl>
+      {(role === "owner" || role === "manager") && <OwnerDashboard user={user} onSessionExpired={onSessionExpired} />}
       {(role === "owner" || role === "manager" || role === "reception") && <FrontDesk onSessionExpired={onSessionExpired} />}
       {(role === "owner" || role === "manager" || role === "content_editor") && <CmsPanel role={role} onSessionExpired={onSessionExpired} />}
+      {(role === "owner" || role === "manager" || role === "reception") && <EnquiriesPanel onSessionExpired={onSessionExpired} />}
       <RoomInventory onSessionExpired={onSessionExpired} />
       <StaffCalendar onSessionExpired={onSessionExpired} canConfirm={role === "manager" || role === "reception"} />
       <PoolPanel role={role} onSessionExpired={onSessionExpired} />
@@ -212,7 +216,7 @@ export default function StaffApp() {
         <div className="card p-6 sm:p-8">
           <h1 className="font-heading text-3xl text-forest-900">{session.user.name}</h1>
           <p className="mt-1 text-sm capitalize text-muted">{session.user.role.replaceAll("_", " ")}</p>
-          <StaffDashboard onSessionExpired={sessionExpired} role={session.user.role} />
+          <StaffDashboard onSessionExpired={sessionExpired} role={session.user.role} user={session.user} />
           <button type="button" disabled={signingOut} onClick={signOut} className="mt-6 rounded-lg border border-line px-4 py-2">
             {signingOut ? "Signing out…" : "Sign out"}
           </button>

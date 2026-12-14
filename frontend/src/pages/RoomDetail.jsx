@@ -1,21 +1,20 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, Navigate, useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { HiOutlineHeart, HiHeart } from "react-icons/hi";
 import { PiShareNetwork, PiCheckCircleFill } from "react-icons/pi";
 import { FaFacebookF, FaXTwitter, FaLinkedinIn } from "react-icons/fa6";
 import RoomsPageTitle from "../components/rooms/RoomsPageTitle";
 import RoomGallery from "../components/rooms/RoomGallery";
 import RoomSidebar from "../components/rooms/RoomSidebar";
-import EscapeCard from "../components/rooms/EscapeCard";
+import OfferCard from "../components/ui/OfferCard";
+import { PiUserFocus } from "react-icons/pi";
 import { amenityIcons } from "../data/rooms";
 import { useRoomCatalogue } from "../lib/useRoomCatalogue";
-
-const pill =
-  "inline-flex h-[41px] items-center gap-2.5 rounded-full border border-brand-border bg-white px-[18px] text-lg text-brand-text transition-colors hover:border-brand-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-heading";
+import { useDocumentMeta } from "../seo/useDocumentMeta";
+import { breadcrumbSchema, roomSchema } from "../seo/schema";
+import Button from "../components/ui/Button";
 
 function MetaActions({ room }) {
-  const [liked, setLiked] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const url = typeof window !== "undefined" ? encodeURIComponent(window.location.href) : "";
   const text = encodeURIComponent(`${room.name} at The Royal Lush`);
@@ -26,19 +25,10 @@ function MetaActions({ room }) {
   ];
   return (
     <div className="mt-10 flex flex-wrap items-center gap-2">
-      <button type="button" onClick={() => setLiked((v) => !v)} aria-pressed={liked} className={pill}>
-        {liked ? <HiHeart aria-hidden className="text-brand-copper" /> : <HiOutlineHeart aria-hidden className="text-brand-dark" />}
-        {liked ? "Added to Wishlist" : "Add to Wishlist"}
-      </button>
-      <button
-        type="button"
-        onClick={() => setShareOpen((v) => !v)}
-        aria-expanded={shareOpen}
-        aria-controls="room-share-links"
-        className={pill}
-      >
-        <PiShareNetwork aria-hidden className="text-brand-dark" /> Share
-      </button>
+      
+      <Button variant="secondary" arrow={false} onClick={() => setShareOpen((v) => !v)} aria-expanded={shareOpen} aria-controls="room-share-links">
+        <PiShareNetwork aria-hidden /> Share
+      </Button>
       {shareOpen && (
         <ul id="room-share-links" className="flex gap-2.5">
           {shares.map(({ Icon, label, href }) => (
@@ -80,10 +70,23 @@ function RelatedRooms({ room, fadeUp }) {
         >
           Browse Similar Escape
         </h2>
-        <ul className="mt-10 grid gap-[30px] sm:grid-cols-2 lg:mt-[60px] lg:grid-cols-3">
+        <ul className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:mt-[60px] lg:grid-cols-3 lg:gap-7">
           {similar.map((item, i) => (
-            <motion.li key={item.slug} {...fadeUp} transition={{ duration: 0.6, delay: i * 0.08 }}>
-              <EscapeCard item={item} />
+            <motion.li key={item.slug} {...fadeUp} transition={{ duration: 0.6, delay: i * 0.08 }} className="flex">
+              <div className="flex w-full">
+                <OfferCard
+                  to={`/accommodation/${item.slug}`}
+                  image={{ url: item.cover }}
+                  label={item.type}
+                  title={item.name}
+                  description={item.tagline}
+                  facts={[
+                    { icon: PiUserFocus, label: "Guests", value: item.maxChildren ? `Up to ${item.maxAdults} adults · ${item.maxChildren} child` : `Up to ${item.maxAdults} ${item.maxAdults === 1 ? "guest" : "adults"}` },
+                  ]}
+                  price={item.priceLabel}
+                  unit="per night"
+                />
+              </div>
             </motion.li>
           ))}
         </ul>
@@ -96,6 +99,17 @@ function RoomDetailContent({ slug }) {
   const { hash } = useLocation();
   const { data, loading, failed, retry } = useRoomCatalogue(slug);
   const room = data;
+  useDocumentMeta({
+    enabled: true,
+    path: `/accommodation/${slug}`,
+    title: room ? `${room.name} in Patratu | The Royal Lush` : "Room details | The Royal Lush",
+    description: room ? `${room.tagline ? room.tagline + ". " : ""}${room.name} at The Royal Lush, Patratu, Jharkhand. See photos, included items and send an enquiry.` : "Room details at The Royal Lush, Patratu, Jharkhand.",
+    image: room?.images?.[0] ?? room?.cover,
+    noindex: !room && !loading && !failed,
+    jsonLd: room
+      ? [roomSchema({ ...room, description: room.desc, gallery: (room.images ?? []).map((url) => ({ url })) }), breadcrumbSchema([{ label: "Accommodations", path: "/accommodations" }, { label: "Rooms & Suites", path: "/accommodations/rooms-suites" }, { label: room.name, path: `/accommodation/${slug}` }])]
+      : [],
+  });
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {

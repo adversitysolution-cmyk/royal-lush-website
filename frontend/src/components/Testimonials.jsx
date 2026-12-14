@@ -25,7 +25,11 @@ function Card({ r }) {
         </div>
       </figcaption>
       <blockquote className="mt-6 pl-0 text-xl leading-[33px] text-brand-text transition-colors duration-500 in-[.swiper-slide-active]:text-white sm:pl-[76px]">
-        {r.text}
+        {r.text.split(" ").map((word, i) => (
+          <span key={i} className="word-reveal" style={{ "--i": i }}>
+            {word}{" "}
+          </span>
+        ))}
       </blockquote>
       <div className="mt-5 flex gap-1 sm:pl-[76px]" aria-label={`Rated ${r.rating} out of 5`} role="img">
         {Array.from({ length: 5 }).map((_, i) => (

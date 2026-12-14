@@ -1,8 +1,7 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { HiArrowUpRight } from "react-icons/hi2";
-import { RollText, SwapIcon } from "../ui/ButtonParts";
+import Button from "../ui/Button";
 
 function MarqueeItem() {
   return (
@@ -98,16 +97,7 @@ export default function AboutStory() {
         <p className="mx-auto mt-6 max-w-[519px] text-lg leading-[30px] text-brand-text wide:absolute wide:left-[calc(50%+181px)] wide:top-[200px] wide:mt-0 wide:text-left">
           Discover a perfect blend of comfort, elegant stays and warm hospitality at The Royal Lush, Patratu.
         </p>
-        <Link
-          to="/accommodations/rooms-suites"
-          style={{ "--expand-fill": "#041c00", "--expand-size": "56px", "--expand-inset": "11px", "--expand-text": "#fff" }}
-          className="btn-expand group mt-8 inline-flex h-20 items-center gap-[30px] rounded-full border border-[#362618] bg-white pl-3 pr-[31px] text-lg font-medium leading-[18px] text-[#3d3729] wide:mt-[15px]"
-        >
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-dark text-xl text-white">
-            <SwapIcon icon={HiArrowUpRight} diagonal />
-          </span>
-          <RollText>EXPLORE MORE</RollText>
-        </Link>
+        <Button as={Link} to="/accommodations/rooms-suites" className="mt-8 wide:mt-[15px]">Explore more</Button>
       </div>
     </section>
   );

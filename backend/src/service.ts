@@ -12,6 +12,9 @@ import { createPoolStore } from "./modules/ops/pool.ts";
 import { createEventStore } from "./modules/ops/events.ts";
 import { createFrontDeskStore } from "./modules/frontdesk/store.ts";
 import { createCmsStore } from "./modules/cms/store.ts";
+import { createEnquiryStore } from "./modules/enquiries/store.ts";
+import { put } from "@vercel/blob";
+import { createImageUploader } from "./modules/cms/uploads.ts";
 
 /**
  * Builds the API from environment settings without starting a listener, so the
@@ -98,6 +101,18 @@ export function createService(env: Record<string, string | undefined> = process.
     origin: staffPolicy.origin,
     currentUser: (request) => staffAuth.getUser(readCookie(request.headers.cookie, staffCookieName(staffPolicy.secureCookie))),
     store: createCmsStore(opsPool),
+    uploadImage: createImageUploader(async (pathname, body, contentType) => {
+      const blob = await put(pathname, body, { access: "public", contentType, addRandomSuffix: false });
+      return { url: blob.url };
+    }),
+  } : undefined, opsPool && staffPolicy && staffAuth ? {
+    origin: staffPolicy.origin,
+    currentUser: (request) => staffAuth.getUser(readCookie(request.headers.cookie, staffCookieName(staffPolicy.secureCookie))),
+    store: createEnquiryStore(opsPool),
+  } : undefined, opsPool && staffPolicy && staffAuth ? {
+    currentUser: (request) => staffAuth.getUser(readCookie(request.headers.cookie, staffCookieName(staffPolicy.secureCookie))),
+    db: opsPool,
+    frontDesk: createFrontDeskStore(opsPool),
   } : undefined);
 
   const pools = [pool, staffPool, bookingPool, opsPool].filter((p): p is pg.Pool => Boolean(p));

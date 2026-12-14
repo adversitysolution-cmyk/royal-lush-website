@@ -26,6 +26,7 @@ function toCard(room) {
     type: room.bedType,
     maxAdults: room.maxAdults,
     maxChildren: room.maxChildren,
+    fromPrice: room.fromPrice,
   };
 }
 
@@ -70,6 +71,7 @@ export async function getRoom(slug, signal) {
     maxChildren: children,
     attributes,
     desc: room.description,
+    fromPrice: room.fromPrice,
     images: gallery.length ? gallery : [card.cover],
     amenities: room.amenities ?? [],
     included: room.included ?? [],

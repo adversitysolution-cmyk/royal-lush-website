@@ -1,35 +1,18 @@
+import DatePicker from "../ui/DatePicker";
 import { useId, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { liveRoomSearch, roomSearchPath } from "../../lib/roomBooking";
 import {
   PiUserCircle,
   PiUsers,
-  PiBuildings,
-  PiMountains,
   PiBed,
   PiSquaresFour,
-  PiStairs,
-  PiBathtub,
   PiMapPin,
-  PiUser,
   PiPhone,
   PiEnvelopeSimple,
 } from "react-icons/pi";
-import { HiArrowUpRight } from "react-icons/hi2";
-import { RollText, SwapIcon } from "../ui/ButtonParts";
-
-const attrIcons = {
-  adults: PiUserCircle,
-  children: PiUsers,
-  guests: PiUsers,
-  amenities: PiBuildings,
-  view: PiMountains,
-  bed: PiBed,
-  categories: PiSquaresFour,
-  bedrooms: PiStairs,
-  bathrooms: PiBathtub,
-  location: PiMapPin,
-};
+import { PRIMARY_PHONE, CONTACT } from "../../data/contact";
+import Button from "../ui/Button";
 
 const widget = "rounded-2xl bg-brand-cream p-6 sm:p-[30px]";
 const widgetTitle = "font-body! text-xl font-medium uppercase leading-6 text-brand-heading";
@@ -37,23 +20,30 @@ const field =
   "h-14 w-full rounded-xl border border-brand-border bg-white px-[18px] text-lg text-brand-text outline-none transition-colors placeholder:text-brand-text/80 focus-visible:border-brand-heading focus-visible:ring-2 focus-visible:ring-brand-heading/25";
 const label = "mb-[5px] block text-lg leading-[30px] text-brand-heading";
 
-function Attributes({ room }) {
+/** Room facts from the room's own data: who it sleeps, the bed, and what is included. */
+function AtAGlance({ room }) {
+  const maxGuests = (room.maxAdults ?? 0) + (room.maxChildren ?? 0);
+  const facts = [
+    { Icon: PiUserCircle, label: "Guests", value: room.maxChildren ? `Up to ${room.maxAdults} adults and ${room.maxChildren} child` : `Up to ${room.maxAdults} ${room.maxAdults === 1 ? "guest" : "adults"}` },
+    { Icon: PiUsers, label: "Maximum guests", value: `${maxGuests}` },
+    ...(room.bedType ? [{ Icon: PiBed, label: "Bed", value: room.bedType }] : []),
+    ...(room.included?.length ? [{ Icon: PiSquaresFour, label: "Included", value: `${room.included.length} items in this room package` }] : []),
+  ];
   return (
-    <div className={`${widget} pb-[5px] sm:pb-[5px]`}>
-      <h2 className="sr-only">Room details</h2>
-      <ul>
-        {room.attributes.map((a) => {
-          const Icon = attrIcons[a.key] || PiSquaresFour;
-          const value = a.key === "amenities" ? room.amenities.join(", ") : a.value;
-          return (
-            <li key={a.key} className="relative mb-6 pl-[35px] text-lg leading-[30px] text-brand-text">
-              <Icon aria-hidden className="absolute left-0 top-[5px] text-xl text-brand-dark" />
-              <span className="text-brand-heading">{a.label || "Amenities"}:</span> {value}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <section className={widget} aria-labelledby="room-glance">
+      <h2 id="room-glance" className={widgetTitle}>At a glance</h2>
+      <dl className="mt-5 space-y-5">
+        {facts.map(({ Icon, label: l, value }) => (
+          <div key={l} className="flex gap-4">
+            <Icon aria-hidden className="mt-0.5 shrink-0 text-2xl text-brand-heading" />
+            <div>
+              <dt className="text-sm uppercase tracking-[0.06em] text-brand-text/70">{l}</dt>
+              <dd className="mt-0.5 text-lg text-brand-text">{value}</dd>
+            </div>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -80,26 +70,21 @@ function ReservationForm({ room }) {
     <form id="booking-form" onSubmit={onSubmit} className={`${widget} scroll-mt-32`}>
       <h2 className="font-body! text-xl font-medium leading-6 text-brand-heading">Reservation Form</h2>
       <div className="mt-[26px] flex flex-col gap-5">
-        <div>
-          <label htmlFor={`${id}-in`} className={label}>
-            Check-in Date <abbr title="required" className="text-brand-dark no-underline">*</abbr>
-          </label>
-          <input id={`${id}-in`} type="date" required value={form.checkIn} onChange={update("checkIn")} className={field} />
-        </div>
-        <div>
-          <label htmlFor={`${id}-out`} className={label}>
-            Check-out Date <abbr title="required" className="text-brand-dark no-underline">*</abbr>
-          </label>
-          <input
-            id={`${id}-out`}
-            type="date"
-            required
-            min={form.checkIn || undefined}
-            value={form.checkOut}
-            onChange={update("checkOut")}
-            className={field}
-          />
-        </div>
+        <DatePicker
+          id={`${id}-in`}
+          label="Check-in date"
+          required
+          value={form.checkIn}
+          onChange={(checkIn) => setForm((f) => ({ ...f, checkIn, checkOut: f.checkOut && f.checkOut <= checkIn ? "" : f.checkOut }))}
+        />
+        <DatePicker
+          id={`${id}-out`}
+          label="Check-out date"
+          required
+          value={form.checkOut}
+          min={form.checkIn || undefined}
+          onChange={(checkOut) => setForm((f) => ({ ...f, checkOut }))}
+        />
         <div>
           <label htmlFor={`${id}-ad`} className={label}>
             Adults
@@ -126,66 +111,69 @@ function ReservationForm({ room }) {
             </select>
           </div>
         )}
-        <button
-          type="submit"
-          className="btn-cta h-14 w-full rounded-full bg-brand-dark px-[22px] text-lg text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark"
-        >
-          <RollText>Check Availability</RollText>
-        </button>
+        <Button type="submit" block>Check availability</Button>
       </div>
     </form>
   );
 }
 
 export default function RoomSidebar({ room }) {
-  const info = [
-    { Icon: PiPhone, label: "Customer Support", value: "+91 91539 89089", href: "tel:+919153989089" },
-    { Icon: PiEnvelopeSimple, label: "Need Live Support?", value: "royallushresort@gmail.com", href: "mailto:royallushresort@gmail.com" },
-  ];
   return (
-    <div className="flex flex-col gap-10">
-      <Attributes room={room} />
+    <div className="flex flex-col gap-6">
+      <AtAGlance room={room} />
 
-      <div className={widget}>
-        <p className="text-lg capitalize leading-10 text-brand-text">
-          Prices start at: <span className="font-heading text-2xl text-brand-dark">{room.priceLabel ?? `₹${room.price}`}</span>{" "}
-          /per night
+      <section className={widget} aria-labelledby="room-price">
+        <h2 id="room-price" className={widgetTitle}>Price</h2>
+        <p className="mt-4 text-lg text-brand-text">Starting from</p>
+        <p className="font-heading text-4xl text-brand-heading">
+          {room.priceLabel} <span className="font-body text-lg text-brand-text">per night</span>
         </p>
-      </div>
+        <p className="mt-3 text-base leading-7 text-brand-text">The final rate depends on your dates and availability.</p>
+      </section>
 
-      {liveRoomSearch
-        ? <ReservationForm room={room} />
-        : <p id="booking-form" className={`${widget} scroll-mt-32`}>Contact the resort to check availability for this room.</p>}
+      {liveRoomSearch ? (
+        <ReservationForm room={room} />
+      ) : (
+        <section id="booking-form" className={`${widget} scroll-mt-32`} aria-labelledby="room-book">
+          <h2 id="room-book" className={widgetTitle}>Book this room</h2>
+          <p className="mt-4 text-base leading-7 text-brand-text">
+            Tell us your dates and number of guests. We will check availability and confirm your booking by email.
+          </p>
+          <Button as={Link} to="/contact" block className="mt-6">Enquire about this room</Button>
+        </section>
+      )}
 
-      <ul className="-mt-[1px] flex flex-col gap-[17px]">
-        {info.map(({ Icon, label: l, value, href }) => (
-          <li key={l} className="flex items-center gap-4 rounded-2xl bg-brand-cream p-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-white text-xl text-brand-heading">
-              <Icon aria-hidden />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-base leading-[27px] text-brand-text">{l}</span>
-              <a href={href} className="block break-words text-lg leading-[29px] text-brand-heading hover:underline">
-                {value}
-              </a>
-            </span>
+      <section className={widget} aria-labelledby="room-notes">
+        <h2 id="room-notes" className={widgetTitle}>Good to know</h2>
+        <ul className="mt-4 space-y-3 text-base leading-7 text-brand-text">
+          <li>Check-in and check-out times are shared in your booking confirmation.</li>
+          <li>Bookings are subject to availability and confirmation by the resort.</li>
+          <li>
+            Read our <Link to="/terms-conditions" className="font-medium text-brand-heading underline underline-offset-4">Terms &amp; Conditions</Link>{" "}
+            and <Link to="/faq" className="font-medium text-brand-heading underline underline-offset-4">FAQ</Link>.
           </li>
-        ))}
-      </ul>
-
-      {room.tags?.length > 0 && <div className="-mt-1">
-        <h2 className={widgetTitle}>Related Tags</h2>
-        <ul className="mt-[17px] flex flex-wrap gap-2">
-          {room.tags.map((t) => (
-            <li
-              key={t}
-              className="rounded-lg border border-brand-border bg-brand-cream px-3 py-[5px] text-lg leading-[30px] text-brand-heading"
-            >
-              {t}
-            </li>
-          ))}
         </ul>
-      </div>}
+      </section>
+
+      <section className="rounded-2xl border border-brand-border bg-white p-6 sm:p-[30px]" aria-labelledby="room-contact">
+        <h2 id="room-contact" className={widgetTitle}>Talk to our team</h2>
+        <ul className="mt-5 space-y-4">
+          <li>
+            <a href={`tel:${PRIMARY_PHONE.tel}`} className="flex items-center gap-3 text-lg text-brand-heading hover:underline">
+              <PiPhone aria-hidden className="text-xl" /> {PRIMARY_PHONE.display}
+            </a>
+          </li>
+          <li>
+            <a href={`mailto:${CONTACT.email}`} className="flex items-center gap-3 break-all text-lg text-brand-heading hover:underline">
+              <PiEnvelopeSimple aria-hidden className="shrink-0 text-xl" /> {CONTACT.email}
+            </a>
+          </li>
+          <li className="flex items-start gap-3 text-base text-brand-text">
+            <PiMapPin aria-hidden className="mt-1 shrink-0 text-xl" />
+            <span>{CONTACT.hours.join(" · ")}</span>
+          </li>
+        </ul>
+      </section>
     </div>
   );
 }

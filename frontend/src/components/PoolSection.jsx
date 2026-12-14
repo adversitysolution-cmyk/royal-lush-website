@@ -3,6 +3,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { A11y, Keyboard } from "swiper/modules";
 import "swiper/css";
 import { usePublicData, formatRupees } from "../lib/usePublicData";
+import Button from "./ui/Button";
 
 /** Pool passes and party packages, from the admin content manager. */
 function poolCards(passes) {
@@ -74,12 +75,7 @@ function PoolCard({ p }) {
             <p className="font-heading text-3xl text-brand-heading">{p.price}</p>
             <p className="text-sm text-brand-text">{p.unit}{p.childNote ? ` · ${p.childNote}` : ""}</p>
           </div>
-          <Link
-            to="/swimming-pool"
-            className="inline-flex min-h-12 items-center rounded-lg bg-[#20583f] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
-          >
-            View details<span className="sr-only">: {p.title}</span>
-          </Link>
+          <Button as={Link} to="/swimming-pool">View details</Button>
         </div>
       </div>
     </article>
@@ -107,18 +103,28 @@ export default function PoolSection() {
           </div>
         )}
         {!loading && !failed && pools.length === 0 && <p className="text-center text-white">Pool details will appear here soon.</p>}
-        {pools.length > 0 && <Swiper
+        {pools.length > 0 && pools.length <= 2 && (
+          <ul className="mx-auto grid max-w-[900px] gap-6 sm:grid-cols-2">
+            {pools.map((p, i) => (
+              <li key={`${p.title}-${i}`} className="flex">
+                <PoolCard p={p} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {pools.length > 2 && <Swiper
           modules={[A11y, Keyboard]}
-          loop
-          speed={1000}
-          spaceBetween={40}
-          slidesPerView={1}
+          loop={pools.length > 3}
+          speed={700}
+          spaceBetween={24}
+          slidesPerView={1.15}
+          grabCursor
           keyboard={{ enabled: true, onlyInViewport: true }}
-          breakpoints={{ 768: { slidesPerView: 2 } }}
+          breakpoints={{ 640: { slidesPerView: 2.1 }, 900: { slidesPerView: 3 } }}
           className="!-mb-10 !-mt-3 !px-1 !pb-10 !pt-3"
         >
-          {[...pools, ...pools].map((p, i) => (
-            <SwiperSlide key={`${p.title}-${i}`}>
+          {pools.map((p, i) => (
+            <SwiperSlide key={`${p.title}-${i}`} className="!h-auto">
               <PoolCard p={p} />
             </SwiperSlide>
           ))}

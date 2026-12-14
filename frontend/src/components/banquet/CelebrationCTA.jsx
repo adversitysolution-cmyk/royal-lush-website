@@ -1,5 +1,6 @@
-import { container, greenButton } from "./shared";
-import { RollText } from "../ui/ButtonParts";
+import { container } from "./shared";
+import { PRIMARY_PHONE } from "../../data/contact";
+import Button from "../ui/Button";
 
 /** Forest-green call-to-action band framed by scattered venue photos. */
 export default function CelebrationCTA() {
@@ -52,9 +53,7 @@ export default function CelebrationCTA() {
         />
         <div className="mt-10 flex flex-col items-center justify-center gap-6 sm:flex-row sm:gap-[41px]">
           <p className="max-w-[226px] text-lg leading-[18px] text-white/70 sm:text-left">Custom Event Packages Available</p>
-          <a href="tel:+919153989089" className={`${greenButton} h-[52px] leading-4 tracking-[0.96px]`}>
-            <RollText>Enquire now</RollText>
-          </a>
+          <Button as="a" href={`tel:${PRIMARY_PHONE.tel}`}>Enquire now</Button>
         </div>
       </div>
     </section>

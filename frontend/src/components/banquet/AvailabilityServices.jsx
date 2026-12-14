@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { PiCalendarStarLight, PiCaretDoubleRight, PiConfettiLight, PiBuildingsLight } from "react-icons/pi";
 import { container } from "./shared";
-import { RollText } from "../ui/ButtonParts";
+import DatePicker from "../ui/DatePicker";
+import Button from "../ui/Button";
 
 const services = [
   {
@@ -29,13 +30,9 @@ const corners = [
   "left-2.5 bottom-2.5 -rotate-90",
 ];
 
-const fieldClass =
-  "h-14 w-full border border-black/10 bg-[#f2edd8] px-5 text-base text-brand-text outline-none transition-colors focus-visible:border-[#314a35] focus-visible:ring-2 focus-visible:ring-[#314a35]/25 [color-scheme:light]";
-const labelClass = "mb-[10px] block text-base font-medium uppercase leading-[26.56px] tracking-[0.96px] text-[#314a35]";
 
 function AvailabilityForm() {
   const [range, setRange] = useState({ start: "", end: "" });
-  const update = (key) => (e) => setRange((r) => ({ ...r, [key]: e.target.value }));
   const handleSubmit = (e) => {
     e.preventDefault();
     alert(`Checking banquet availability:\nEvent start: ${range.start || "—"}\nEnd (exclusive): ${range.end || "—"}`);
@@ -44,27 +41,20 @@ function AvailabilityForm() {
   return (
     <form onSubmit={handleSubmit} className="mt-10 lg:mt-[60px]">
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-[1fr_1fr_217px] lg:items-end lg:gap-x-[21px]">
-        <label className="block">
-          <span className={labelClass}>Event start date *</span>
-          <input type="date" required value={range.start} onChange={update("start")} className={fieldClass} />
-        </label>
-        <label className="block">
-          <span className={labelClass}>End date (exclusive) *</span>
-          <input
-            type="date"
-            required
-            min={range.start || undefined}
-            value={range.end}
-            onChange={update("end")}
-            className={fieldClass}
-          />
-        </label>
-        <button
-          type="submit"
-          className="btn-cta h-14 whitespace-nowrap bg-[#5eb253] px-3 text-[15px] font-medium uppercase tracking-[0.6px] text-brand-dark hover:text-white md:col-span-2 lg:col-span-1"
-        >
-          <RollText>Check availability</RollText>
-        </button>
+        <DatePicker
+          label="Event start date"
+          required
+          value={range.start}
+          onChange={(start) => setRange((r) => ({ ...r, start, end: r.end && r.end <= start ? "" : r.end }))}
+        />
+        <DatePicker
+          label="End date (exclusive)"
+          required
+          value={range.end}
+          min={range.start || undefined}
+          onChange={(end) => setRange((r) => ({ ...r, end }))}
+        />
+        <Button type="submit" block className="md:col-span-2 lg:col-span-1">Check availability</Button>
       </div>
       <p className="mt-[22px] text-sm leading-[22.4px] text-[#374d3e]">
         Select your event date range, then check venue availability. For a one-day event, choose the following date

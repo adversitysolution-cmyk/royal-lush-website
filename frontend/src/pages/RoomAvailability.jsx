@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import RoomsPageTitle from "../components/rooms/RoomsPageTitle";
 import { quoteRoom, searchRooms } from "../lib/roomBooking";
+import Button from "../components/ui/Button";
 
 function AvailabilityResults({ search }) {
   const [result, setResult] = useState({ loading: true });
@@ -57,9 +58,7 @@ function AvailabilityResults({ search }) {
           <li key={roomType.slug} className="rounded-2xl border border-brand-border bg-white p-6">
             <h2 className="font-heading text-2xl text-brand-dark">{roomType.name}</h2>
             <p className="mt-2">{total.formatted} for this stay</p>
-            <button type="button" onClick={() => requestQuote(roomType.slug)} className="mt-4 rounded-lg bg-brand-dark px-4 py-2 text-white">
-              Get quote
-            </button>
+            <Button type="button" arrow={false} className="mt-4" onClick={() => requestQuote(roomType.slug)}>Get quote</Button>
             {quote?.roomType === roomType.slug && (
               <div className="mt-4">
                 {quote.loading && <p role="status">Preparing your quote…</p>}

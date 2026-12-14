@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { HiOutlineEnvelope, HiOutlinePhone, HiOutlineMapPin } from "react-icons/hi2";
 import { FaFacebookF, FaInstagram, FaXTwitter, FaLinkedinIn } from "react-icons/fa6";
+import { PRIMARY_PHONE, CONTACT } from "../data/contact";
 
 const bandItems = ["The Art of Living Beautifully", "Your Private Retreat", "Where Luxury Meets Timeless Elegance"];
 
@@ -64,7 +65,7 @@ export default function Footer() {
             <ul className="mt-9 flex flex-col gap-[19px]">
               <li><Link to="/about" className={linkClass}>About Us</Link></li>
               <li><Link to="/about" className={linkClass}>Why Choose Us</Link></li>
-              <li><Link to="/about" className={linkClass}>FAQ Questions</Link></li>
+              <li><Link to="/faq" className={linkClass}>FAQ Questions</Link></li>
             </ul>
             <h2 className="mt-[120px] hidden text-lg leading-[18px] text-white wide:block">We Are Available:</h2>
             <p className="mt-3 hidden text-lg text-white/70 wide:block">24×7</p>
@@ -76,8 +77,8 @@ export default function Footer() {
             </h2>
             <ul className="mt-9 flex flex-col gap-[19px]">
               <li><Link to="/contact" className={linkClass}>Get In Touch</Link></li>
-              <li><a href="#" className={linkClass}>Privacy Policy</a></li>
-              <li><a href="#" className={linkClass}>Terms &amp; Conditions</a></li>
+              <li><Link to="/privacy-policy" className={linkClass}>Privacy Policy</Link></li>
+              <li><Link to="/terms-conditions" className={linkClass}>Terms &amp; Conditions</Link></li>
             </ul>
           </nav>
 
@@ -86,15 +87,15 @@ export default function Footer() {
             <ul className="mt-9 flex flex-col gap-[19px]">
               <li className="flex items-center gap-3">
                 <HiOutlinePhone className="shrink-0 text-white" aria-hidden />
-                <a href="tel:+919153989089" className={linkClass}>+91 91539 89089</a>
+                <a href={`tel:${PRIMARY_PHONE.tel}`} className={linkClass}>{PRIMARY_PHONE.display}</a>
               </li>
               <li className="flex items-center gap-3">
                 <HiOutlineEnvelope className="shrink-0 text-white" aria-hidden />
-                <a href="mailto:royallushresort@gmail.com" className={linkClass}>royallushresort@gmail.com</a>
+                <a href={`mailto:${CONTACT.email}`} className={linkClass}>{CONTACT.email}</a>
               </li>
               <li className="flex items-start gap-3">
                 <HiOutlineMapPin className="mt-1.5 shrink-0 text-white" aria-hidden />
-                <span className="text-lg leading-[30px] text-white/70">Industrial Area Patratu Jharkhand - 829119</span>
+                <span className="text-lg leading-[30px] text-white/70">{CONTACT.address}</span>
               </li>
             </ul>
             <div className="mt-8 wide:hidden">
@@ -111,9 +112,9 @@ export default function Footer() {
             Copyright © {YEAR} The Royal Lush. All Rights Reserved.
           </p>
           <ul className="flex items-center gap-3 text-lg">
-            <li><a href="#" className="text-white/70 hover:text-white">Terms of Use</a></li>
+            <li><Link to="/terms-conditions" className="text-white/70 hover:text-white">Terms of Use</Link></li>
             <li aria-hidden className="text-white/70">•</li>
-            <li><a href="#" className="text-white/70 hover:text-white">Privacy Policy</a></li>
+            <li><Link to="/privacy-policy" className="text-white/70 hover:text-white">Privacy Policy</Link></li>
           </ul>
         </div>
       </div>

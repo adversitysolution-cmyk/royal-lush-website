@@ -1,80 +1,71 @@
-import { motion, useReducedMotion } from "framer-motion";
-import { PiPhoneCall, PiMapPinLine, PiEnvelopeOpen, PiClock } from "react-icons/pi";
+import { PiArrowUpRight, PiClock, PiEnvelopeSimple, PiMapPin, PiPhone } from "react-icons/pi";
+import { CONTACT } from "../../data/contact";
+import Button from "../ui/Button";
 
-const linkClass = "transition-colors hover:text-brand-heading";
+const PHONES = CONTACT.phones.map((p) => ({ label: p.display, href: `tel:${p.tel}` }));
+const EMAIL = CONTACT.email;
+const ADDRESS = CONTACT.address;
+const MAPS = CONTACT.mapsUrl;
 
-const cards = [
-  {
-    icon: PiPhoneCall,
-    title: "Call Us:",
-    body: (
-      <ul className="flex flex-col gap-[5px]">
-        <li>
-          <a href="tel:+919153989089" className={linkClass}>
-            +91 91539 89089
-          </a>
-        </li>
-        <li>
-          <a href="tel:+917033111117" className={linkClass}>
-            +91 70331 11117
-          </a>
-        </li>
-      </ul>
-    ),
-  },
-  {
-    icon: PiMapPinLine,
-    title: "Address:",
-    body: (
-      <address className="max-w-[170px] not-italic leading-[27px]">Industrial Area Patratu Jharkhand - 829119</address>
-    ),
-  },
-  {
-    icon: PiEnvelopeOpen,
-    title: "Email Address:",
-    body: (
-      <a href="mailto:royallushresort@gmail.com" className={`${linkClass} break-all`}>
-        royallushresort@gmail.com
-      </a>
-    ),
-  },
-  {
-    icon: PiClock,
-    title: "Working Hours:",
-    body: (
-      <ul className="flex flex-col gap-[5px]">
-        <li>Mon - Sun: 6am to 8pm</li>
-        <li>Saturday: 8am to 4pm</li>
-      </ul>
-    ),
-  },
-];
+function Row({ icon: Icon, title, children }) {
+  return (
+    <div className="flex gap-5 py-6">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-cream text-xl text-brand-heading">
+        <Icon aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <h2 className="text-sm font-semibold uppercase tracking-[0.08em] text-brand-text/70">{title}</h2>
+        <div className="mt-1.5 text-lg leading-7 text-brand-text">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+const linkClass = "break-words text-brand-heading underline-offset-4 transition-colors hover:underline";
 
 export default function ContactInfo() {
-  const reduceMotion = useReducedMotion();
   return (
-    <section
-      className="bg-white bg-[length:auto_260px] bg-bottom bg-no-repeat px-4 pb-[240px] sm:px-[15px] lg:h-[420px] lg:bg-cover lg:bg-left-top lg:pb-0"
-      style={{ backgroundImage: "url('/images/contact-bg-3.webp')" }}
-    >
-      <ul className="mx-auto grid max-w-[1290px] gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-[55px]">
-        {cards.map((c, i) => (
-          <motion.li
-            key={c.title}
-            initial={reduceMotion ? false : { opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: i * 0.12, duration: 0.7, ease: "easeOut" }}
-            className={`min-h-[178px] lg:pr-[55px] ${i < cards.length - 1 ? "lg:border-r lg:border-[rgba(54,38,24,0.1)]" : ""}`}
+    <aside aria-label="Contact details" className="lg:pt-4">
+      <p className="text-sm font-semibold uppercase tracking-[0.12em] text-brand-heading">Talk to us</p>
+      <h2 className="mt-3 font-heading text-[34px] leading-[1.15] text-brand-heading sm:text-[40px]">
+        We are here to help with stays, events and questions.
+      </h2>
+
+      <div className="mt-8 grid gap-3 sm:grid-cols-2">
+        <Button as="a" href={PHONES[0].href} arrow={false} block>Call now</Button>
+        <Button as="a" href={`mailto:${EMAIL}`} variant="secondary" arrow={false} block>Email us</Button>
+      </div>
+
+      <div className="mt-10 divide-y divide-brand-border border-y border-brand-border">
+        <Row icon={PiPhone} title="Phone">
+          <ul className="flex flex-col gap-1">
+            {PHONES.map((p) => (
+              <li key={p.href}>
+                <a href={p.href} className={linkClass}>{p.label}</a>
+              </li>
+            ))}
+          </ul>
+        </Row>
+        <Row icon={PiEnvelopeSimple} title="Email">
+          <a href={`mailto:${EMAIL}`} className={linkClass}>{EMAIL}</a>
+        </Row>
+        <Row icon={PiMapPin} title="Address">
+          <address className="not-italic">{ADDRESS}</address>
+          <a
+            href={MAPS}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 inline-flex items-center gap-1.5 text-base font-medium text-brand-heading underline-offset-4 hover:underline"
           >
-            <span className="flex h-16 w-16 items-center justify-center rounded-xl bg-[#f3f1ef]">
-              <c.icon aria-hidden className="text-[28px] text-brand-dark" />
-            </span>
-            <h2 className="mt-2.5 font-heading text-[28px] leading-[38.4px] text-brand-heading sm:text-[32px]">{c.title}</h2>
-            <div className="mt-3 text-lg leading-[27px] text-brand-text">{c.body}</div>
-          </motion.li>
-        ))}
-      </ul>
-    </section>
+            Open in maps <PiArrowUpRight aria-hidden />
+          </a>
+        </Row>
+        <Row icon={PiClock} title="Opening hours">
+          <ul className="flex flex-col gap-1">
+            {CONTACT.hours.map((h) => <li key={h}>{h}</li>)}
+          </ul>
+        </Row>
+      </div>
+    </aside>
   );
 }

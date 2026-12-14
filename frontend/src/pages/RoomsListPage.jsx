@@ -2,9 +2,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
 import RoomsPageTitle from "../components/rooms/RoomsPageTitle";
 import { useRoomCatalogue } from "../lib/useRoomCatalogue";
-
-const btnClass =
-  "btn-cta inline-flex min-h-12 items-center justify-center rounded-lg border border-[#20583f] bg-[#20583f] px-[22px] py-3 text-sm font-semibold leading-[1.4] text-white hover:border-[#362618] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20583f]";
+import Button from "../components/ui/Button";
 
 export default function RoomsListPage() {
   const reduceMotion = useReducedMotion();
@@ -31,7 +29,7 @@ export default function RoomsListPage() {
           {failed && (
             <div>
               <p role="alert">Room listings are temporarily unavailable.</p>
-              <button type="button" className={`${btnClass} mt-3`} onClick={retry}>Try again</button>
+              <Button type="button" arrow={false} className="mt-3" onClick={retry}>Try again</Button>
             </div>
           )}
           {!loading && !failed && list.length === 0 && <p>No rooms are currently listed.</p>}
@@ -89,9 +87,7 @@ export default function RoomsListPage() {
                         <p className="font-heading text-3xl text-[#20583f]">{room.priceLabel}</p>
                         <p className="text-sm text-brand-text">per night</p>
                       </div>
-                      <Link to={href} className={btnClass}>
-                        View details<span className="sr-only">: {room.name}</span>
-                      </Link>
+                      <Button as={Link} to={href}>View details</Button>
                     </div>
                   </div>
                 </motion.li>

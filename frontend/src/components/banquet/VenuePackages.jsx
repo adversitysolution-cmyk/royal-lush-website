@@ -1,49 +1,31 @@
-import { useState } from "react";
-import { PiHeartFill, PiHeartLight } from "react-icons/pi";
 import SectionHeading from "../SectionHeading";
 import { container } from "./shared";
 import { usePublicData, formatRupees } from "../../lib/usePublicData";
+import Button from "../ui/Button";
 
 function PackageCard({ pkg }) {
-  const [saved, setSaved] = useState(false);
   return (
-    <article data-reveal className="card-hover group min-w-0 border border-brand-border bg-white">
-      <div className="relative">
-        <img
-          src={pkg.img}
-          alt={pkg.alt}
-          loading="lazy"
-          className="aspect-[3/2] w-full object-cover"
-        />
-        <button
-          type="button"
-          aria-pressed={saved}
-          aria-label={saved ? `Remove ${pkg.title} from wishlist` : `Add ${pkg.title} to wishlist`}
-          onClick={() => setSaved((s) => !s)}
-          className="absolute right-3 top-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-xl text-brand-copper transition-transform hover:scale-105"
-        >
-          {saved ? <PiHeartFill aria-hidden /> : <PiHeartLight aria-hidden />}
-        </button>
-      </div>
-      <div className="p-6">
-        <div className="border-b border-brand-border pb-[51px]">
-          <h3 className="truncate font-heading text-2xl leading-9 text-brand-heading" title={pkg.title}>
-            <a href="#banquet-availability" className="hover:underline">
-              {pkg.title}
-            </a>
-          </h3>
-        </div>
-        <p className="mt-[17px] flex flex-wrap items-baseline gap-x-1.5 text-base text-brand-text">
-          From
-          <span className="font-heading text-2xl leading-10 text-brand-heading">₹{pkg.price}</span>
-          <span className="font-heading text-sm text-brand-heading">/ {pkg.period}</span>
+    <article data-reveal className="card-hover group flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-brand-border bg-white shadow-[0_10px_30px_rgba(4,28,0,0.06)]">
+      <div className="relative aspect-[4/3] overflow-hidden bg-brand-cream">
+        {pkg.img && (
+          <img
+            src={pkg.img}
+            alt={pkg.alt}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+        )}
+        <p className="absolute bottom-4 left-4 rounded-xl bg-white px-3.5 py-2 text-brand-dark shadow-sm">
+          <span className="block text-xs uppercase tracking-[0.08em] text-brand-text">From</span>
+          <span className="font-heading text-2xl leading-none">₹{pkg.price}</span>
+          <span className="ml-1 text-sm text-brand-text">/ day</span>
         </p>
-        <a
-          href="#banquet-availability"
-          className="mt-[18px] inline-flex rounded-lg bg-[#20583f] px-6 py-3 text-sm font-semibold leading-[23px] text-white transition-colors hover:bg-brand-dark"
-        >
-          Book venue
-        </a>
+      </div>
+      <div className="flex flex-1 flex-col gap-3 p-6">
+        <h3 className="font-heading text-2xl leading-tight text-brand-heading">{pkg.title}</h3>
+        {pkg.period && <p className="text-base leading-7 text-brand-text">{pkg.period}</p>}
+        <Button as="a" href="#banquet-availability" block className="mt-auto">Book venue</Button>
       </div>
     </article>
   );
@@ -55,7 +37,7 @@ export default function VenuePackages() {
     id: pkg.slug,
     title: pkg.name,
     price: formatRupees(pkg.pricePerDay).replace("₹", ""),
-    period: pkg.description || "Per day",
+    period: pkg.description,
     img: pkg.image?.url,
     alt: pkg.image?.alt ?? "",
   }));
